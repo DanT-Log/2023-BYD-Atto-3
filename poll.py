@@ -226,6 +226,35 @@ def classify_location(lat: float | None, lon: float | None, settings: dict) -> s
     return "home" if distance <= settings["home_radius_m"] else "public"
 
 
+# Home chargers here are 8A/10A granny chargers (~1.9 kW observed), and
+# public AC starts at 7 kW, with DC fast charging far above that. So a
+# charge with no location that runs slower than this is home. Needed
+# because BYD stopped answering GPS requests for this car in Nov 2026.
+HOME_MAX_KW = 3.0
+LABEL_BY_SPEED = "Home (matched by charging speed)"
+
+
+def home_by_speed(power_kw) -> bool:
+    """True when a charging power reading only a home charger would give."""
+    try:
+        return power_kw is not None and 0 < float(power_kw) <= HOME_MAX_KW
+    except (TypeError, ValueError):
+        return False
+
+
+def session_avg_power_kw(started_at: str, ended_at: str) -> float | None:
+    """Average charging power seen across a session's snapshots."""
+    rows = sb_get("vehicle_snapshots", [
+        ("select", "charging_power_kw"),
+        ("recorded_at", f"gte.{started_at}"),
+        ("recorded_at", f"lte.{ended_at}"),
+        ("is_charging", "eq.true"),
+        ("charging_power_kw", "gt.0"),
+    ])
+    vals = [float(r["charging_power_kw"]) for r in rows if r.get("charging_power_kw") is not None]
+    return sum(vals) / len(vals) if vals else None
+
+
 def reverse_geocode(lat: float | None, lon: float | None) -> str | None:
     """Human-readable "Suburb, State" for a coordinate, via OpenStreetMap's
     free Nominatim API. Called once per session (at most a few times a
@@ -869,6 +898,15 @@ def close_session(open_session: dict, ended_at: str, end_state: dict, settings: 
     )
 
     location_type = open_session.get("location_type") or "unknown"
+    location_fix: dict = {}
+    if location_type == "unknown":
+        # No location and no power reading when it opened: decide from the
+        # whole session's average speed instead.
+        avg_kw = session_avg_power_kw(open_session["started_at"], ended_at)
+        if home_by_speed(avg_kw):
+            print(f"no location, but averaged {avg_kw:.2f} kW: counting it as home")
+            location_type = "home"
+            location_fix = {"location_type": "home", "location_label": LABEL_BY_SPEED}
     if location_type == "home" and settings.get("home_rate_per_kwh") is not None:
         # Time-weighted across whichever hour-of-day rate windows this
         # session actually spans (e.g. cheap 12am-6am, default rest of
@@ -935,6 +973,7 @@ def close_session(open_session: dict, ended_at: str, end_state: dict, settings: 
             "charger_id": charger_id,
             "kwh_drawn": kwh_drawn,
             "charge_efficiency": charge_efficiency,
+            **location_fix,
         },
     )
     print(
@@ -1053,6 +1092,11 @@ def main() -> None:
             if (prev_snapshot and not prev_is_charging and not gap_restart) else now
         )
         location_type = classify_location(state["latitude"], state["longitude"], settings)
+        location_label = reverse_geocode(state["latitude"], state["longitude"])
+        if location_type == "unknown" and home_by_speed(state.get("charging_power_kw")):
+            # Tagged now, not just at close, so the live cost on the
+            # dashboard uses the home rate instead of the public one.
+            location_type, location_label = "home", LABEL_BY_SPEED
         # Odometers only ever increase. A reading at or below the
         # last known value (confirmed to happen: BYD's telemetry
         # returned 0 for total_mileage on the very first poll right
@@ -1085,7 +1129,7 @@ def main() -> None:
                 "start_latitude": state["latitude"],
                 "start_longitude": state["longitude"],
                 "location_type": location_type,
-                "location_label": reverse_geocode(state["latitude"], state["longitude"]),
+                "location_label": location_label,
             },
         )
         print(f"charging session opened ({location_type})")
