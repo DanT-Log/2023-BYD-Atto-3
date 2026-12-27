@@ -60,7 +60,7 @@ def notify(title: str, message: str) -> None:
         resp = requests.post(
             f"https://ntfy.sh/{NTFY_TOPIC}",
             data=message.encode("utf-8"),
-            headers={"Title": title, "Priority": "high"},
+            headers={"Title": title.encode("utf-8"), "Priority": "high"},
             timeout=10,
         )
         print(f"ntfy notification sent: status={resp.status_code}")

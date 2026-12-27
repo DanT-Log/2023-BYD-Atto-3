@@ -368,7 +368,7 @@ def notify_auto_stop(success: bool, pct: float, reason: str) -> None:
         resp = requests.post(
             f"https://ntfy.sh/{NTFY_TOPIC}",
             data=message.encode("utf-8"),
-            headers={"Title": title, "Priority": "high"},
+            headers={"Title": title.encode("utf-8"), "Priority": "high"},
             timeout=10,
         )
         print(f"ntfy auto-stop notification sent: status={resp.status_code}")
@@ -392,7 +392,7 @@ def notify_auto_start(success: bool, pct: float, reason: str) -> None:
         resp = requests.post(
             f"https://ntfy.sh/{NTFY_TOPIC}",
             data=message.encode("utf-8"),
-            headers={"Title": title, "Priority": "default"},
+            headers={"Title": title.encode("utf-8"), "Priority": "default"},
             timeout=10,
         )
         print(f"ntfy auto-start notification sent: status={resp.status_code}")
@@ -414,7 +414,7 @@ def notify_schedule_sync_failed(window_start: str, window_end: str, exc: Excepti
         resp = requests.post(
             f"https://ntfy.sh/{NTFY_TOPIC}",
             data=message.encode("utf-8"),
-            headers={"Title": title, "Priority": "low"},
+            headers={"Title": title.encode("utf-8"), "Priority": "low"},
             timeout=10,
         )
         print(f"ntfy schedule-sync-failed notification sent: status={resp.status_code}")
@@ -473,7 +473,7 @@ def notify_gave_up(action: str, pct: float | None, attempts: int) -> None:
         requests.post(
             f"https://ntfy.sh/{NTFY_TOPIC}",
             data=f"Sent {attempts} {action} commands and the car still hasn't responded (battery {pct}%). Pausing retries for a while \u2014 check the car/charger.".encode("utf-8"),
-            headers={"Title": f"BYD Atto 3 \u2014 {action} not taking effect", "Priority": "high"},
+            headers={"Title": f"BYD Atto 3 \u2014 {action} not taking effect".encode("utf-8"), "Priority": "high"},
             timeout=10,
         )
     except Exception as exc:  # noqa: BLE001
@@ -494,7 +494,7 @@ def notify_charge_started(location_type: str, start_pct: float | None) -> None:
             f"https://ntfy.sh/{NTFY_TOPIC}",
             data=message.encode("utf-8"),
             headers={
-                "Title": f"BYD Atto 3 \u2014 {place.lower()} charging started",
+                "Title": f"BYD Atto 3 \u2014 {place.lower()} charging started".encode("utf-8"),
                 "Priority": "default",
             },
             timeout=10,
@@ -533,7 +533,7 @@ def notify_charge_finished(
             f"https://ntfy.sh/{NTFY_TOPIC}",
             data=message.encode("utf-8"),
             headers={
-                "Title": f"BYD Atto 3 \u2014 {place.lower()} charge done",
+                "Title": f"BYD Atto 3 \u2014 {place.lower()} charge done".encode("utf-8"),
                 "Priority": "default",
             },
             timeout=10,
@@ -587,7 +587,7 @@ def record_poll_error(message: str, prev_snapshot: dict | None, settings: dict,
                 f"https://ntfy.sh/{NTFY_TOPIC}",
                 data=(f"No data from BYD for {hours:.0f}h. Charging sessions won't open or close until "
                       f"it recovers. Last error: {message[:200]}").encode("utf-8"),
-                headers={"Title": "BYD Atto 3 — tracker not getting data", "Priority": "default"},
+                headers={"Title": "BYD Atto 3 — tracker not getting data".encode("utf-8"), "Priority": "default"},
                 timeout=10,
             )
             updates["outage_alerted_at"] = now.isoformat()
