@@ -545,16 +545,40 @@ def notify_charge_finished(
 
 OUTAGE_ALERT_AFTER = timedelta(hours=2)
 
+# Login failures BYD words as "network busy" / "service busy". They say
+# nothing about the password, so they are handled like any other BYD outage.
+# (1033 also means BYD changed what it accepts at login -- Dec 2026, fixed by
+# pybyd 0.0.97 -- so if it persists, check for a newer pybyd first.)
+BUSY_LOGIN_CODES = {"1033", "1008"}
+RETRY_MIN = timedelta(minutes=3)
+RETRY_MAX = timedelta(minutes=30)
+AUTH_RETRY = timedelta(hours=1)
 
-def record_poll_error(message: str, prev_snapshot: dict | None, settings: dict) -> None:
+
+def retry_delay(last_ok: datetime | None, now: datetime) -> timedelta:
+    """How long to wait after a failed poll: a quarter of the time since data
+    last landed, between 3 and 30 minutes. A blip retries quickly; a long
+    outage doesn't hammer BYD."""
+    if last_ok is None:
+        return RETRY_MAX
+    return max(RETRY_MIN, min(RETRY_MAX, (now - last_ok) / 4))
+
+
+def record_poll_error(message: str, prev_snapshot: dict | None, settings: dict,
+                      retry_after: timedelta | None = None) -> None:
     """A whole poll failed on BYD's side. Record it where it can be seen
     (tracker_settings.last_poll_error), and send ONE notification only if
     no data has landed for OUTAGE_ALERT_AFTER -- a single flaky poll stays
     silent, but a silent multi-day blackout (confirmed live, Nov 2026)
     never happens again. Re-armed by the next successful snapshot."""
     now = datetime.now(timezone.utc)
-    updates: dict = {"last_poll_error": message[:500], "last_poll_error_at": now.isoformat()}
     last_ok = parse_ts(prev_snapshot["recorded_at"]) if prev_snapshot else None
+    updates: dict = {
+        "last_poll_error": message[:500],
+        "last_poll_error_at": now.isoformat(),
+        "next_poll_at": (now + (retry_after or retry_delay(last_ok, now))).isoformat(),
+        "next_poll_reason": "retrying after BYD error",
+    }
     if (last_ok is not None and now - last_ok > OUTAGE_ALERT_AFTER
             and not settings.get("outage_alerted_at") and NTFY_TOPIC):
         hours = (now - last_ok).total_seconds() / 3600
@@ -1010,10 +1034,16 @@ def main() -> None:
     # requested (POLL_MODE=full).
     try:
         state = asyncio.run(fetch_vehicle_state(POLL_MODE, open_session_before, last_full))
-    except BydAuthenticationError:
+    except BydAuthenticationError as err:
+        if str(err.code) in BUSY_LOGIN_CODES:
+            print(f"BYD login busy, skipping this poll cleanly: {err}", file=sys.stderr)
+            record_poll_error(str(err), prev_snapshot, settings)
+            return
         # Credentials/session rejected -- not transient, needs Dan's
         # attention (expired password, locked account, etc). Let this
-        # crash loudly so the Actions run fails red and is obvious.
+        # crash loudly so the Actions run fails red and is obvious, but
+        # retry hourly rather than every 3 minutes.
+        record_poll_error(str(err), prev_snapshot, settings, retry_after=AUTH_RETRY)
         raise
     except BydError as err:
         # Anything else from pybyd -- BYD's own cloud returning an error
