@@ -58,7 +58,6 @@
   .icon-btn:disabled{ opacity: .55; cursor: default; }
   .icon-btn.spinning svg{ animation: icon-spin .8s linear infinite; }
   @keyframes icon-spin{ to{ transform: rotate(360deg); } }
-  .header-actions{ display: flex; align-items: center; gap: 8px; }
 
   .group{ margin: 0 0 16px; }
   .group-header{ font-size: 13px; font-weight: 590; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.02em; padding: 0 16px 6px; }
@@ -71,88 +70,137 @@
   .row .k{ color: var(--text-secondary); font-size: 15px; }
   .row .v{ font-size: 15px; font-weight: 590; text-align: right; font-variant-numeric: tabular-nums; }
 
-  .status-card{
-    background: linear-gradient(165deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 45%), rgba(255,255,255,0.8); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%);
-    border: 1px solid rgba(255,255,255,0.55); border-radius: 22px; box-shadow: var(--elevation); padding: 18px; margin-bottom: 14px;
+  /* ---- Status screen: a full-bleed scene (sky, car, ground) with the
+     panels floating over it. Every scene length is a multiple of --u, one
+     390th of the screen's width, so the car, the ground line and the
+     battery number stay lined up on any phone. The colours come from
+     data-sky on <body>; daytime is the only one with dark text. ---- */
+  body.on-status{
+    --u: calc(min(100vw, 480px) / 390);
+    --base: #0B0D11; --ink: #F4F6F7; --sub: #B0B9C0; --line: rgba(255,255,255,0.13);
+    --glass: rgba(255,255,255,0.08); --panel: linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05));
+    --track: rgba(255,255,255,0.22); --tick: rgba(255,255,255,0.18); --cta: #F4F6F7; --cta-ink: #0B0D11;
+    --dig1: #FFFFFF; --dig2: #A9C6DA; --live: #2BD69B; --live-dig: #6FE3BC; --car: brightness(0.8); --tail: 1;
+    background: var(--base); color: var(--ink);
   }
-  /* Horizontal charging bar at the top of the card -- a second,
-     complementary read of the same charge level to the gauge, shown
-     only while actively charging (matches the reference's placement
-     and intent: the first thing your eye hits on the screen). */
-  .charge-bar-wrap{ margin-bottom: 16px; }
-  .charge-bar-track{
-    position: relative; height: 10px; border-radius: 999px; background: var(--segment-track); overflow: hidden;
+  body.on-status[data-sky="dawn"]{ --dig2: #FFC2A0; --car: brightness(0.9) sepia(0.12); }
+  body.on-status[data-sky="dusk"]{ --dig2: #F0A98C; --car: brightness(0.86); }
+  body.on-status[data-sky="rain"]{ --dig2: #AEBBC6; --car: brightness(0.8) saturate(0.8); }
+  body.on-status[data-sky="day"]{
+    --base: #E2E7EC; --ink: #10171D; --sub: #3E4A54; --line: rgba(16,23,29,0.12);
+    --glass: rgba(255,255,255,0.6); --panel: rgba(255,255,255,0.66); --track: rgba(16,23,29,0.22);
+    --tick: rgba(16,23,29,0.16); --cta: #10171D; --cta-ink: #FFFFFF;
+    --dig1: #0F2A40; --dig2: #2F6A96; --live: #0FA774; --live-dig: #0E7A56; --car: brightness(1.04); --tail: 0;
   }
-  .charge-bar-fill{
-    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--accent);
-    width: 0%; transition: width .7s cubic-bezier(.3,.8,.4,1); overflow: hidden;
-  }
-  .charge-bar-fill::after{
-    content: ''; position: absolute; inset: 0;
-    background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.55) 48%, transparent 66%);
-    background-size: 220% 100%; animation: charge-bar-shimmer 2.2s linear infinite;
-  }
-  @keyframes charge-bar-shimmer{ from { background-position: 160% 0; } to { background-position: -160% 0; } }
-  @media (prefers-reduced-motion: reduce){ .charge-bar-fill::after{ animation: none; } }
-  /* Starting: shows where charging will begin from, but nothing is
-     actually flowing yet -- orange like the dot/label elsewhere use
-     for this state, and no shimmer since there's no real motion to
-     represent. */
-  .charge-bar-fill.muted{ background: var(--orange); }
-  .charge-bar-fill.muted::after{ display: none; }
-  .charge-bar-limit-marker{
-    position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); border-radius: 1px;
-  }
-  .charge-bar-labels{
-    display: flex; justify-content: space-between; margin-top: 7px; font-size: 12.5px;
-    color: var(--text-secondary); font-weight: 590;
-  }
-  .status-top{ display: flex; align-items: baseline; gap: 8px; margin-bottom: 16px; }
-  .status-dot{ width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); flex-shrink: 0; align-self: center; }
-  .status-card.charging .status-dot{ background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
-  .status-card.starting .status-dot{ background: var(--orange); box-shadow: 0 0 0 4px color-mix(in srgb, var(--orange) 20%, transparent); }
-  .status-label{ font-size: 15px; font-weight: 650; letter-spacing: -0.005em; color: var(--text-secondary); }
-  /* Color-coding lives in the dot and the gauge ring, not here -- jade
-     and orange at this text size fail contrast (checked: 2.6:1 and
-     3.3:1 against white, need 4.5:1), so the label itself stays plain
-     near-black, which has excellent contrast everywhere. */
-  .status-updated{ flex: 1; text-align: right; font-size: 11px; color: var(--text-secondary); }
+  body.on-status .header-row{ display: none; }
+  body.on-status #panel-status{ overflow-x: clip; } /* the glow and tail light spill past the screen edge */
+  body.on-status .wrap{ padding: 0 0 calc(104px + env(safe-area-inset-bottom)); }
 
-  .panel-divider{ height: 1px; background: var(--hairline); margin: 14px 0; }
-  .section-label{
-    font-size: 11px; font-weight: 650; color: var(--text-secondary); text-transform: uppercase;
-    letter-spacing: 0.06em; margin-bottom: 8px;
+  .scene{ position: relative; height: calc(var(--u) * 460); }
+  .scene > *{ position: absolute; }
+  .sky{ left: 0; top: 0; width: 100%; height: calc(var(--u) * 560); pointer-events: none; }
+  .glow{
+    left: -15%; right: -15%; top: calc(var(--u) * 270); height: calc(var(--u) * 250); pointer-events: none;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(43,214,155,0.55), transparent);
+    opacity: 0; transition: opacity 1.2s ease .3s;
   }
+  .st-charging .glow, .st-charging .car-tint{ opacity: 1; }
+  .big-pct{
+    left: 0; right: 0; top: calc(var(--u) * 62); margin: 0; text-align: center; white-space: nowrap;
+    font-size: calc(var(--u) * 224); line-height: calc(var(--u) * 200); font-weight: 600; letter-spacing: -0.06em;
+  }
+  .big-pct.three{ font-size: calc(var(--u) * 180); }
+  .big-pct .n{
+    background: linear-gradient(180deg, var(--dig1) 25%, var(--dig2) 85%); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; padding-right: 0.06em;
+  }
+  .st-charging .big-pct .n{ background-image: linear-gradient(180deg, var(--dig1) 25%, var(--live-dig) 85%); }
+  .big-pct .p{ font-size: calc(var(--u) * 28); letter-spacing: 0; font-weight: 500; vertical-align: calc(var(--u) * 116); }
+  .big-pct.three .p{ vertical-align: calc(var(--u) * 90); }
+  .car{ left: calc(var(--u) * 9); top: calc(var(--u) * 253); width: calc(var(--u) * 372); height: calc(var(--u) * 136); }
+  .car img{ display: block; width: 100%; height: 100%; filter: var(--car); }
+  .car-mask{
+    position: absolute; inset: 0; overflow: hidden;
+    -webkit-mask: url(scene/car.webp) 0 0/100% 100% no-repeat; mask: url(scene/car.webp) 0 0/100% 100% no-repeat;
+  }
+  .car-tint{ position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease .3s; background: linear-gradient(0deg, rgba(43,214,155,0.55), transparent 60%); }
+  .car-sweep{
+    position: absolute; left: 0; top: -15%; width: 30%; height: 130%; transform: translateX(-250%); mix-blend-mode: screen;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.95), #2BD69B, transparent);
+  }
+  .car-lamp{
+    position: absolute; left: -13%; top: 9%; width: 35%; height: 66%; opacity: 0; transition: opacity .5s ease; mix-blend-mode: screen;
+    background: radial-gradient(closest-side, rgba(235,245,255,0.95), rgba(210,230,255,0.25) 35%, transparent);
+  }
+  .car-tail{
+    position: absolute; left: 82%; top: 6%; width: 26%; height: 59%; opacity: var(--tail); mix-blend-mode: screen;
+    background: radial-gradient(closest-side, rgba(255,40,40,0.55), transparent);
+  }
+  /* The plug-in moment: added for ~1.7s when a charge starts while the app is open. */
+  .plug-in .car-sweep{ animation: car-sweep 1.5s cubic-bezier(.4,0,.2,1) both; }
+  .plug-in .car-lamp{ opacity: 1; }
+  @keyframes car-sweep{ from{ transform: translateX(350%) skewX(-18deg); } to{ transform: translateX(-250%) skewX(-18deg); } }
 
-  /* Charging stats sit under the bar as a row of three, not beside a
-     gauge -- the bar at the top already carries the charge level, no
-     need for a second shape showing the same number again. */
-  .charge-stats-row{ display: flex; gap: 10px; margin-top: 16px; }
-  .charge-stats-row .hero-stat{ flex: 1; display: flex; flex-direction: column; gap: 3px; }
-  .charge-stats-row .hero-stat .k{ font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; }
-  .charge-stats-row .hero-stat .v{ font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
-  .charge-stats-row .hero-stat .v-sub{ font-size: 11px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .rain{ left: 0; right: 0; top: 0; height: calc(var(--u) * 450); overflow: hidden; pointer-events: none; }
+  .rain i{ position: absolute; top: 0; width: 1.5px; border-radius: 1px; rotate: 6deg; background: linear-gradient(180deg, transparent, #DCE8F2); animation: rain-fall linear infinite; }
+  @keyframes rain-fall{ from{ transform: translate(12px, -60px); } to{ transform: translate(-48px, 560px); } }
 
-  /* Idle state leads with range instead of the gauge -- matches the
-     reference pattern where the big hero number carries the moment
-     when there's no live charging happening to animate. */
-  .idle-hero{ text-align: center; padding: 6px 0 0; }
-  .idle-range{ font-size: 54px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
-  .idle-range .unit{ font-size: 22px; font-weight: 500; color: var(--text-secondary); margin-left: 5px; }
-  .idle-sub{ font-size: 13px; color: var(--text-secondary); margin-top: 7px; }
-  /* Floats in the gap between the header and the card, riding the
-     card's top edge -- a negative bottom margin pulls the card up
-     underneath it, and the explicit stacking context keeps the car
-     painting above the card rather than being hidden behind it
-     (without z-index, later-in-DOM elements like the card would
-     paint over earlier ones in the overlapping region). */
-  /* The tire-bottom sits at 99.15% of the image's height (measured
-     directly from the pixel data, ~2px of transparent margin below
-     the tires at full resolution) -- -2px here lands the visible
-     tires right at the card's edge, not sunk into it. */
-  .car-illustration{
-    width: 62%; max-width: 230px; margin: 0 auto -2px; display: block;
-    position: relative; z-index: 2;
+  .st-head{
+    left: 24px; right: 24px; top: max(20px, calc(env(safe-area-inset-top) + 4px)); height: 44px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .st-state{ display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; }
+  .st-dot{ width: 8px; height: 8px; border-radius: 50%; background: var(--sub); }
+  .st-charging .st-dot{ background: var(--live); box-shadow: 0 0 12px var(--live); }
+  .st-starting .st-dot{ background: #F5C15C; box-shadow: 0 0 12px #F5C15C; animation: soft-pulse 1.4s ease-in-out infinite; }
+  .st-head .icon-btn{ width: 44px; height: 44px; background: var(--glass); border-color: var(--line); color: var(--ink); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+
+  .strip{ left: 24px; right: 24px; top: calc(var(--u) * 412); height: 4px; border-radius: 2px; background: var(--track); }
+  .strip-to, .strip-fill{ position: absolute; left: 0; top: 0; height: 4px; border-radius: 2px; }
+  .strip-to{ background: var(--live); opacity: .4; }
+  .strip-fill{ overflow: hidden; background: var(--ink); transition: width .7s cubic-bezier(.3,.8,.4,1); }
+  .st-charging .strip-fill{ background: linear-gradient(90deg, #12694B, var(--live)); }
+  .st-charging .strip-fill::after{
+    content: ''; position: absolute; left: 0; top: 0; width: 110px; height: 4px;
+    background: linear-gradient(90deg, transparent, #FFFFFF, transparent); animation: strip-run 2.6s cubic-bezier(.5,0,.6,1) infinite;
+  }
+  @keyframes strip-run{ from{ transform: translateX(-120px); } to{ transform: translateX(440px); } }
+  .strip-dot{ position: absolute; top: -4px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 6px rgba(0,0,0,0.35); transition: left .7s cubic-bezier(.3,.8,.4,1); }
+  .st-charging .strip-dot{ box-shadow: 0 0 16px 4px var(--live); }
+  .strip-limit{ position: absolute; top: -11px; min-width: 48px; height: 26px; border-radius: 13px; background: #FFFFFF; color: #0B0D11; font-size: 13px; line-height: 26px; font-weight: 600; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+  .st-under{ left: 24px; right: 24px; top: calc(var(--u) * 412 + 20px); display: flex; justify-content: space-between; font-size: 13px; line-height: 16px; color: var(--sub); }
+
+  .st-body{ position: relative; margin: 0 16px; display: grid; gap: 12px; }
+  .st-panel{
+    border: 1px solid var(--line); border-radius: 28px; background: var(--panel); padding: 18px 20px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  }
+  .st-split{ display: flex; justify-content: space-between; gap: 12px; }
+  .st-split > :last-child:not(:first-child){ text-align: right; }
+  .st-k{ font-size: 13px; line-height: 16px; color: var(--sub); }
+  .st-v{ font-size: 40px; line-height: 44px; font-weight: 500; letter-spacing: -0.04em; white-space: nowrap; }
+  .st-v small{ font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--sub); margin: 0 6px 0 3px; }
+  .st-v small:last-child{ margin-right: 0; }
+  .st-note{ margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--sub); }
+  .st-ticks{ display: flex; align-items: flex-end; gap: 2px; height: 56px; margin-top: 12px; }
+  .st-ticks i{ flex: 1; max-width: 5px; border-radius: 2px; background: var(--tick); }
+  .st-ticks.few{ justify-content: space-between; }
+  .st-ticks i.on{ background: var(--live); }
+  .st-ticks i.now{ background: var(--ink); animation: soft-pulse 2s ease-in-out infinite; }
+  @keyframes soft-pulse{ 50%{ opacity: .35; } }
+  .st-ends{ display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; line-height: 16px; color: var(--sub); }
+  .st-ends b{ color: var(--ink); font-weight: 500; }
+  .st-stats{ display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .st-num{ margin-top: 4px; font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -0.03em; white-space: nowrap; }
+  .st-num small{ font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--sub); margin-left: 3px; }
+  .st-tiles{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .st-tile{
+    border: 1px solid var(--line); border-radius: 24px; background: var(--glass); color: var(--ink); padding: 16px 20px;
+    font-family: inherit; text-align: left; cursor: pointer; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  }
+  .st-tile:active{ transform: scale(0.98); }
+  @media (prefers-reduced-motion: reduce){
+    .plug-in .car-sweep, .rain i, .st-charging .strip-fill::after, .st-ticks i.now, .st-starting .st-dot{ animation: none; }
   }
   .stat{ display: flex; flex-direction: column; gap: 2px; }
   .stat .label{ font-size: 12px; color: var(--text-secondary); }
@@ -172,22 +220,13 @@
   /* Status screen's action hierarchy: one dominant CTA, two smaller
      utility actions below it -- not three equal-weight buttons. */
   .btn-cta{
-    width: 100%; margin-top: 16px; min-height: 52px; border: none; border-radius: 999px;
-    background: var(--text); color: var(--card); font-family: inherit; font-size: 15px; font-weight: 650;
+    width: 100%; margin-top: 16px; min-height: 56px; border: none; border-radius: 999px;
+    background: var(--cta, var(--text)); color: var(--cta-ink, var(--card)); font-family: inherit; font-size: 16px; font-weight: 600;
     letter-spacing: 0.01em; display: flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer;
     transition: opacity .15s ease, transform .1s ease;
   }
   .btn-cta:active{ transform: scale(0.98); }
   .btn-cta:disabled{ opacity: 0.55; pointer-events: none; }
-  .action-row{ display: flex; gap: 8px; margin-top: 8px; }
-  .btn-util{
-    flex: 1; min-height: 40px; border: 1px solid var(--hairline); border-radius: 999px; background: transparent;
-    color: var(--text-secondary); font-family: inherit; font-size: 12.5px; font-weight: 600;
-    display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
-    transition: background .15s ease, transform .1s ease;
-  }
-  .btn-util:active{ background: var(--active-tint); transform: scale(0.98); }
-  .btn-util:disabled{ opacity: 0.55; pointer-events: none; }
   .btn-lock{ display: none; opacity: 0.8; }
   .locked .btn-lock{ display: inline-block; }
   .spin{ animation: spin 0.9s linear infinite; }
@@ -202,12 +241,12 @@
     border-radius: 999px; padding: 7px; box-shadow: 0 10px 28px rgba(23,25,28,0.22);
   }
   .tab-bar-btn{
-    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; border: none;
-    background: transparent; padding: 8px 4px; border-radius: 999px; color: rgba(255,255,255,0.5); cursor: pointer;
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-family: inherit; border: none;
+    background: transparent; padding: 8px 4px; border-radius: 999px; color: rgba(255,255,255,0.68); cursor: pointer;
     transition: background .18s ease, color .18s ease;
   }
-  .tab-bar-btn svg{ width: 21px; height: 21px; }
-  .tab-bar-btn span{ font-size: 10px; font-weight: 590; }
+  .tab-bar-btn svg{ width: 18px; height: 18px; }
+  .tab-bar-btn span{ font-size: 13px; font-weight: 500; }
   .tab-bar-btn.active{ color: #fff; background: rgba(255,255,255,0.14); }
   .tab-bar-btn:active{ opacity: 0.75; }
 
@@ -310,7 +349,7 @@
     align-items: center; justify-content: center; padding: 20px;
   }
   .modal-backdrop.open{ display: flex; }
-  .modal{ background: var(--card); border-radius: 24px; padding: 22px; width: 100%; max-width: 320px; }
+  .modal{ background: var(--card); color: var(--text); border-radius: 24px; padding: 22px; width: 100%; max-width: 320px; }
   .modal h3{ margin: 0 0 6px; font-size: 17px; }
   .modal p{ margin: 0 0 14px; font-size: 13px; color: var(--text-secondary); }
   .modal input[type="password"], .modal input[type="email"]{
@@ -338,69 +377,53 @@
   .toast.show{ opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
-<body>
+<body class="on-status" data-sky="night">
 
 <div class="wrap">
   <div class="header-row">
     <div class="title">Atto 3</div>
-    <div class="header-actions">
-      <button class="icon-btn" id="refresh-btn" aria-label="Refresh" title="Refresh">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-      </button>
-    </div>
   </div>
 
   <!-- ============ STATUS ============ -->
   <div class="panel active" id="panel-status">
-    <img src="atto3-illustration.png" alt="BYD Atto 3" class="car-illustration">
-    <div class="status-card" id="status-card">
-      <div class="charge-bar-wrap" id="charge-bar-wrap" style="display:none;">
-        <div class="charge-bar-track">
-          <div class="charge-bar-fill" id="charge-bar-fill"></div>
-          <div class="charge-bar-limit-marker" id="charge-bar-limit-marker" style="display:none;"></div>
-        </div>
-        <div class="charge-bar-labels">
-          <span id="charge-bar-pct" class="num">—%</span>
-          <span id="charge-bar-limit-label" class="num"></span>
-        </div>
+    <div class="scene">
+      <img class="sky" id="sky" alt="">
+      <div class="glow"></div>
+      <div class="rain" id="rain" aria-hidden="true" hidden></div>
+      <h1 class="big-pct" id="big-pct"><span class="n" id="big-pct-n">&ndash;</span><span class="p">%</span></h1>
+      <div class="car">
+        <img src="scene/car.webp" alt="White BYD Atto 3">
+        <div class="car-mask" aria-hidden="true"><div class="car-tint"></div><div class="car-sweep"></div></div>
+        <div class="car-lamp" aria-hidden="true"></div>
+        <div class="car-tail" aria-hidden="true"></div>
       </div>
-
-      <div class="status-top">
-        <div class="status-dot"></div>
-        <div class="status-label" id="status-label">Loading…</div>
-        <div class="status-updated" id="status-sub"></div>
-      </div>
-
-      <div class="charge-stats-row" id="charge-stats-row" style="display:none;"></div>
-
-      <div class="idle-hero" id="idle-hero" style="display:none;">
-        <div class="idle-range num" id="idle-pct-hero">—<span class="unit">%</span></div>
-        <div class="idle-sub">BYD Atto 3 &middot; <span id="idle-range-sub"></span> km range</div>
-      </div>
-
-      <div class="panel-divider" id="session-divider" style="display:none;"></div>
-      <div id="open-session-group" style="display:none;">
-        <div class="section-label">Current session</div>
-        <div id="open-session-card"></div>
-      </div>
-
-      <div class="panel-divider"></div>
-      <button class="btn-cta locked" id="btn-session">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-        <span class="btn-label">Start charging</span>
-        <svg class="btn-lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      </button>
-      <div class="action-row">
-        <button class="btn-util locked" id="btn-light">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-          <span class="btn-label">Light check</span>
-          <svg class="btn-lock" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <div class="st-head">
+        <div class="st-state"><span class="st-dot"></span><span id="status-label" role="status">Loading…</span></div>
+        <button class="icon-btn" id="refresh-btn" aria-label="Refresh" title="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
         </button>
-        <button class="btn-util locked" id="btn-full">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-          <span class="btn-label">Full update</span>
-          <svg class="btn-lock" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </div>
+      <div class="strip" aria-hidden="true">
+        <div class="strip-to" id="strip-to"></div>
+        <div class="strip-fill" id="strip-fill"></div>
+        <div class="strip-dot" id="strip-dot"></div>
+        <div class="strip-limit" id="strip-limit" hidden></div>
+      </div>
+      <div class="st-under"><span id="st-range"></span><span id="status-sub"></span></div>
+    </div>
+
+    <div class="st-body">
+      <div class="st-panel" id="st-panel">
+        <div id="st-detail"></div>
+        <button class="btn-cta locked" id="btn-session" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span class="btn-label">Start charging</span>
+          <svg class="btn-lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         </button>
+      </div>
+      <div class="st-tiles" id="st-tiles" hidden>
+        <button class="st-tile" data-goto="history"><span class="st-k" id="tile-month-k"></span><div class="st-num" id="tile-month"></div></button>
+        <button class="st-tile" data-goto="history"><span class="st-k">Per 100 km</span><div class="st-num" id="tile-per100"></div></button>
       </div>
     </div>
   </div>
@@ -460,6 +483,7 @@
           </div>
         </div>
         <div class="note">Off stops routine checks, but a charge already in progress keeps being tracked until it ends.</div>
+        <button class="btn btn-secondary locked" id="btn-full" style="width:100%; margin-top:10px;"><span class="btn-label">Full update from the car</span></button>
       </div>
 
       <div class="group">
@@ -541,12 +565,15 @@
 <div class="tab-bar">
   <button class="tab-bar-btn active" data-tab="status" aria-label="Status">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    <span>Status</span>
   </button>
   <button class="tab-bar-btn" data-tab="history" aria-label="History">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+    <span>History</span>
   </button>
   <button class="tab-bar-btn" data-tab="settings" aria-label="Settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1z"/></svg>
+    <span>Settings</span>
   </button>
 </div>
 
@@ -663,6 +690,9 @@ document.querySelectorAll('.tab-bar-btn').forEach(btn => {
     document.querySelectorAll('.tab-bar-btn').forEach(b => b.classList.toggle('active', b === btn));
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     document.getElementById(`panel-${btn.dataset.tab}`).classList.add('active');
+    document.body.classList.toggle('on-status', btn.dataset.tab === 'status');
+    applySky();
+    window.scrollTo(0, 0);
     if (btn.dataset.tab === 'history' && allSessions.length === 0) loadHistory();
   });
 });
@@ -759,7 +789,6 @@ function hideLoginScreen() {
 // login, no separate in-app unlock step.
 function updateRoleUI() {
   const admin = isAdmin();
-  document.getElementById('btn-light').classList.toggle('locked', !admin);
   document.getElementById('btn-session').classList.toggle('locked', !admin);
   document.getElementById('btn-full').classList.toggle('locked', !admin);
   document.getElementById('settings-locked').style.display = admin ? 'none' : 'block';
@@ -809,6 +838,10 @@ async function boot() {
 // STATUS
 // ============================================================
 let statusTimer = null;
+let recentCharges = [];      // closed sessions, newest first -- feeds the estimates and tiles
+let recentLoadedAt = 0;
+let wasCharging = null;      // null until the first render, so opening the app mid-charge doesn't replay the plug-in moment
+let countUpFrame = null;
 
 async function loadStatus() {
   try {
@@ -817,111 +850,247 @@ async function loadStatus() {
       sb('tracker_settings_public?select=*'),
       sb('charging_sessions_public?ended_at=is.null&order=started_at.desc&limit=1'),
     ]);
-    renderStatus(snaps[0] || null, settingsRows[0] || {}, openSessions[0] || null);
+    const snap = snaps[0] || null, settings = settingsRows[0] || {}, open = openSessions[0] || null;
+    // Closed charges only change when one ends, so don't re-pull them every 30s.
+    const justEnded = wasCharging && !(snap && snap.is_charging);
+    if (justEnded || Date.now() - recentLoadedAt > 5 * 60000) await loadRecentCharges();
+    await renderStatus(snap, settings, open);
   } catch (err) {
     console.error('status load failed', err);
   }
+}
+
+// Kept separate so a failure here only costs the estimates, never the status itself.
+async function loadRecentCharges() {
+  try {
+    recentCharges = await sb('charging_sessions_public?ended_at=not.is.null&select=started_at,ended_at,start_pct,end_pct,energy_added_kwh,kwh_drawn,cost,location_type,km_since_last_charge&order=started_at.desc&limit=60');
+    recentLoadedAt = Date.now();
+  } catch (err) { console.error('recent charges load failed', err); }
 }
 
 function freshness(recordedAt) {
   const age = Math.round((Date.now() - new Date(recordedAt).getTime()) / 60000);
   return age < 1 ? 'just now' : age < 60 ? `${age} min ago` : `${Math.round(age / 60)}h ago`;
 }
-function heroRow(k, v) { return `<div class="hero-stat"><span class="k">${k}</span><span class="v">${v}</span></div>`; }
-// Same as heroRow but with a small secondary line under the value -- used
-// for "Time to full" so the actual clock time sits with the duration
-// instead of needing its own column (the row is already a tight 3-up flex).
-function heroRowSub(k, v, sub) { return `<div class="hero-stat"><span class="k">${k}</span><span class="v">${v}</span>${sub ? `<span class="v-sub">${sub}</span>` : ''}</div>`; }
 
-function showHero(which) {
-  // 'bar', 'idle', or 'none' -- mutually exclusive. 'none' is for the
-  // rare no-data-yet case, where there's nothing honest to show a
-  // number for at all (not even a 0% bar, which would misleadingly
-  // imply an empty battery rather than genuinely unknown).
-  document.getElementById('charge-stats-row').style.display = which === 'bar' ? 'flex' : 'none';
-  document.getElementById('idle-hero').style.display = which === 'idle' ? 'block' : 'none';
+// ---- Living sky ------------------------------------------------
+// Sunrise/sunset are worked out here from the date; only rain needs a
+// lookup (Open-Meteo: free, no key). Both use Sydney city, NOT the saved
+// home location -- this file is public. Add ?sky=day (or dawn, dusk,
+// night, rain) to the address to preview one.
+const SKY_LAT = -33.87, SKY_LNG = 151.21;
+const SKIES = ['dawn', 'day', 'dusk', 'night', 'rain'];
+const forcedSky = SKIES.find(k => k === new URLSearchParams(location.search).get('sky'));
+let currentSky = null, isRaining = false, rainCheckedAt = 0;
+
+function sunAltitude(date) {
+  const rad = Math.PI / 180, d = date.getTime() / 86400000 - 10957.5; // days since J2000
+  const g = rad * (357.529 + 0.98560028 * d), q = 280.459 + 0.98564736 * d;
+  const L = rad * (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)), e = rad * 23.439;
+  const dec = Math.asin(Math.sin(e) * Math.sin(L)), ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+  const hourAngle = rad * (280.46062 + 360.98564737 * d + SKY_LNG) - ra;
+  return Math.asin(Math.sin(rad * SKY_LAT) * Math.sin(dec) + Math.cos(rad * SKY_LAT) * Math.cos(dec) * Math.cos(hourAngle)) / rad;
+}
+function skyForTime(date) {
+  const alt = sunAltitude(date);
+  if (alt > 6) return 'day';
+  if (alt < -8) return 'night';
+  return sunAltitude(new Date(date.getTime() + 600000)) > alt ? 'dawn' : 'dusk';
+}
+async function updateSky() {
+  applySky();
+  if (forcedSky || document.visibilityState === 'hidden' || Date.now() - rainCheckedAt < 15 * 60000) return;
+  rainCheckedAt = Date.now();
+  try {
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${SKY_LAT}&longitude=${SKY_LNG}&current=precipitation`);
+    if (res.ok) isRaining = Number((await res.json()).current?.precipitation) > 0;
+  } catch { isRaining = false; } // no weather just means no rain in the scene
+  applySky();
+}
+function applySky() {
+  const sky = forcedSky || (isRaining ? 'rain' : skyForTime(new Date()));
+  const onStatus = document.body.classList.contains('on-status');
+  const barColour = !onStatus ? '#F5F6F7' : sky === 'day' ? '#5E9BD0' : '#0B0D11';
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = barColour; });
+  if (sky === currentSky) return;
+  currentSky = sky;
+  document.body.dataset.sky = sky;
+  document.getElementById('sky').src = `scene/${sky}.webp`;
+  const rain = document.getElementById('rain');
+  rain.hidden = sky !== 'rain';
+  rain.innerHTML = sky !== 'rain' ? '' : Array.from({ length: 70 }, () => {
+    const near = Math.random();
+    return `<i style="left:${(Math.random() * 110).toFixed(1)}%;height:${Math.round(10 + near * 24)}px;opacity:${(0.15 + near * 0.4).toFixed(2)};animation-duration:${(0.95 - near * 0.4).toFixed(2)}s;animation-delay:-${Math.random().toFixed(2)}s"></i>`;
+  }).join('');
 }
 
-function renderChargeBar(batteryPct, settings, muted) {
-  document.getElementById('charge-bar-wrap').style.display = 'block';
-  const fill = document.getElementById('charge-bar-fill');
-  fill.style.width = `${Math.max(0, Math.min(100, batteryPct))}%`;
-  fill.classList.toggle('muted', !!muted);
-  document.getElementById('charge-bar-pct').textContent = `${Math.round(batteryPct)}%`;
-
-  const marker = document.getElementById('charge-bar-limit-marker');
-  const limitLabel = document.getElementById('charge-bar-limit-label');
-  if (settings.pct_limit_enabled && settings.auto_stop_at_pct != null) {
-    const limitPct = Number(settings.auto_stop_at_pct);
-    marker.style.display = 'block';
-    marker.style.left = `${Math.max(0, Math.min(100, limitPct))}%`;
-    limitLabel.textContent = `Limit ${Math.round(limitPct)}%`;
-  } else {
-    marker.style.display = 'none';
-    limitLabel.textContent = '';
-  }
+// ---- Estimates -------------------------------------------------
+// Taken from this car's own recent home charges rather than the battery's
+// rated size, since both the kWh per % and the wall-to-battery loss are
+// things it has already measured. Falls back to sane figures when there's
+// no history yet.
+function homeChargeAverages(settings) {
+  const use = recentCharges.filter(s => s.location_type === 'home' && Number(s.energy_added_kwh) > 0
+    && Number(s.end_pct) - Number(s.start_pct) >= 10).slice(0, 8);
+  const sum = (f) => use.reduce((t, s) => t + f(s), 0);
+  const kwh = sum(s => Number(s.energy_added_kwh));
+  const hours = sum(s => (new Date(s.ended_at) - new Date(s.started_at)) / 3600000);
+  const metered = use.filter(s => Number(s.kwh_drawn) > 0);
+  const drawn = metered.reduce((t, s) => t + Number(s.kwh_drawn), 0);
+  const added = metered.reduce((t, s) => t + Number(s.energy_added_kwh), 0);
+  return {
+    kwhPerPct: use.length ? kwh / sum(s => Number(s.end_pct) - Number(s.start_pct)) : (Number(settings.battery_capacity_kwh) || 60.5) / 100,
+    kw: hours > 0 ? kwh / hours : 1.9,
+    efficiency: drawn > 0 ? Math.min(1, added / drawn) : 0.85,
+  };
+}
+// Home charges are billed on what comes out of the wall, same as poll.py does when a session closes.
+// place is 'home', 'public', or null when it isn't known yet -- and with no place there's no honest rate.
+function chargeCost(kwhAdded, place, settings, avg) {
+  const isHome = place === 'home';
+  const rate = isHome ? settings.home_rate_per_kwh : place === 'public' ? settings.public_rate_per_kwh : null;
+  if (kwhAdded == null || rate == null) return null;
+  return (isHome ? kwhAdded / avg.efficiency : kwhAdded) * Number(rate);
 }
 
-function renderStatus(snap, settings, openSession) {
-  const card = document.getElementById('status-card');
+// ---- Rendering -------------------------------------------------
+const fmtHM = (minutes) => {
+  if (minutes == null || !Number.isFinite(minutes)) return '&ndash;';
+  const m = Math.max(0, Math.round(minutes)), h = Math.floor(m / 60);
+  return (h ? `${h}<small>h</small>` : '') + `${m % 60}<small>m</small>`;
+};
+const statBlock = (k, v, unit) => `<div><div class="st-k">${k}</div><div class="st-num">${v}${unit ? `<small>${unit}</small>` : ''}</div></div>`;
+const bigBlock = (k, v) => `<div><div class="st-k">${k}</div><div class="st-v">${v}</div></div>`;
+
+function setBigPct(pct) {
+  document.getElementById('big-pct-n').textContent = pct == null ? '–' : Math.round(pct);
+  document.getElementById('big-pct').classList.toggle('three', pct != null && Math.round(pct) >= 100);
+}
+
+// Lights sweep the car, the lamps flash and the number counts up.
+function playPlugIn(pct) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || pct == null) return;
+  const panel = document.getElementById('panel-status');
+  panel.classList.add('plug-in');
+  setTimeout(() => panel.classList.remove('plug-in'), 1700);
+  const t0 = performance.now();
+  const step = (now) => {
+    const f = Math.min(1, Math.max(0, (now - t0 - 350) / 1400));
+    setBigPct(pct * (1 - Math.pow(1 - f, 3)));
+    countUpFrame = f < 1 ? requestAnimationFrame(step) : null;
+  };
+  countUpFrame = requestAnimationFrame(step);
+}
+
+async function renderStatus(snap, settings, openSession) {
+  const panel = document.getElementById('panel-status');
   const label = document.getElementById('status-label');
-  const updated = document.getElementById('status-sub');
-  const statsRow = document.getElementById('charge-stats-row');
+  const detail = document.getElementById('st-detail');
+  const btn = document.getElementById('btn-session');
 
-  // The bar is only ever shown by the branches that need it below --
-  // hidden by default every render, same reasoning as before.
-  document.getElementById('charge-bar-wrap').style.display = 'none';
-
-  const starting = !!settings.start_requested_at && !(snap && snap.is_charging)
+  const charging = !!(snap && snap.is_charging);
+  const starting = !!settings.start_requested_at && !charging
     && (!settings.fast_until || new Date(settings.fast_until).getTime() > Date.now());
+  const pct = snap && snap.battery_pct != null ? Number(snap.battery_pct) : null;
+  const limitOn = settings.pct_limit_enabled && settings.auto_stop_at_pct != null;
+  const limit = limitOn ? Number(settings.auto_stop_at_pct) : 100;
+  // Already past the limit? Then the only place left to charge to is full.
+  const target = pct != null && pct >= limit ? 100 : limit;
+  const avg = homeChargeAverages(settings);
 
-  card.classList.toggle('charging', !!(snap && snap.is_charging));
-  card.classList.toggle('starting', starting);
+  // Fetch before touching the page, so a slow reply never leaves half the
+  // old state showing next to half the new one.
+  let kwhSoFar = null;
+  if (charging && openSession) kwhSoFar = await openSessionKwh(openSession, pct, settings);
 
-  // No point offering to start a charge that's already starting or
-  // already happening -- only show this when genuinely idle.
-  document.getElementById('btn-session').style.display =
-    (starting || (snap && snap.is_charging)) ? 'none' : 'flex';
+  panel.classList.toggle('st-charging', charging);
+  panel.classList.toggle('st-starting', starting);
+  if (charging && wasCharging === false) playPlugIn(pct);
+  if (!countUpFrame) setBigPct(pct);
+  wasCharging = charging;
 
-  if (!snap) {
-    showHero('none');
-    label.textContent = 'No data yet';
-    updated.textContent = '';
-  } else if (starting) {
-    showHero('bar');
-    label.textContent = 'Starting';
-    updated.textContent = freshness(snap.recorded_at);
-    renderChargeBar(snap.battery_pct, settings, true);
-    statsRow.innerHTML = heroRow('Status', 'Confirming with the car…');
-  } else if (snap.is_charging) {
-    showHero('bar');
-    label.textContent = 'Charging';
-    updated.textContent = freshness(snap.recorded_at);
-    renderChargeBar(snap.battery_pct, settings, false);
-    const hasEta = snap.remaining_hours != null && snap.remaining_minutes != null;
-    const timeToFull = hasEta ? `${snap.remaining_hours}h ${snap.remaining_minutes}m` : '—';
-    const etaClock = hasEta
-      ? fmtTime(new Date(Date.now() + (snap.remaining_hours * 60 + snap.remaining_minutes) * 60000))
-      : '';
-    statsRow.innerHTML =
-      heroRow('Speed', snap.charging_power_kw != null ? snap.charging_power_kw.toFixed(1) + ' kW' : '—') +
-      heroRowSub('Time to full', timeToFull, etaClock ? `by ${etaClock}` : '') +
-      heroRow('Range', snap.range_km != null ? Math.round(snap.range_km) + ' km' : '—');
-  } else {
-    // Idle: range leads as the big hero number instead of the gauge,
-    // with the car illustration underneath -- matches the reference
-    // pattern of giving the idle state its own moment rather than
-    // just being "the charging screen minus the exciting part".
-    showHero('idle');
-    label.textContent = 'Not charging';
-    updated.textContent = freshness(snap.recorded_at);
-    document.getElementById('idle-pct-hero').innerHTML =
-      (snap.battery_pct != null ? Math.round(snap.battery_pct) : '—') + '<span class="unit">%</span>';
-    document.getElementById('idle-range-sub').textContent = snap.range_km != null ? Math.round(snap.range_km) : '—';
-  }
+  const place = openSession && openSession.location_type;
+  label.textContent = !snap ? 'No data yet' : starting ? 'Starting'
+    : charging ? (place === 'home' ? 'Charging at home' : place === 'public' ? 'Public charger' : 'Charging')
+    : pct === 100 ? 'Fully charged' : 'Not charging';
+  document.getElementById('status-sub').textContent = snap ? `Updated ${freshness(snap.recorded_at)}` : '';
+  document.getElementById('st-range').textContent = snap && snap.range_km != null ? `${Math.round(snap.range_km)} km range` : '';
 
-  renderOpenSession(openSession, snap, settings);
+  const at = Math.max(0, Math.min(100, pct ?? 0));
+  document.getElementById('strip-fill').style.width = `${at}%`;
+  document.getElementById('strip-dot').style.left = `${at}%`;
+  document.getElementById('strip-to').style.width = charging ? `${target}%` : '0%';
+  const pill = document.getElementById('strip-limit');
+  pill.hidden = !limitOn;
+  pill.textContent = `${Math.round(limit)}%`;
+  pill.style.left = `calc(${limit}% - ${(limit * 0.48).toFixed(1)}px)`; // slides from flush-left at 0 to flush-right at 100
+
+  if (!snap) detail.innerHTML = '<div class="st-note" style="margin:0">Nothing recorded from the car yet.</div>';
+  else if (starting) detail.innerHTML = bigBlock('Start sent', 'Waiting') + '<div class="st-note">Confirming with the car. This can take a minute.</div>';
+  else if (charging) detail.innerHTML = chargingHtml(snap, settings, openSession, pct, target, avg, kwhSoFar);
+  else detail.innerHTML = idleHtml(settings, pct, target, avg);
+
+  // No point offering to start a charge that's already starting, already
+  // happening, or has nowhere left to go.
+  btn.hidden = !snap || starting || charging || pct === 100;
+  btn.style.display = btn.hidden ? 'none' : 'flex';
+  document.getElementById('st-panel').hidden = !detail.innerHTML && btn.hidden;
+  renderTiles(charging);
 }
+
+function chargingHtml(snap, settings, session, pct, target, avg, kwhSoFar) {
+  const place = session ? session.location_type : null;
+  const power = Number(snap.charging_power_kw) || null;
+  const kwhLeft = pct != null ? (target - pct) * avg.kwhPerPct : null;
+  // The car's own countdown is to 100%, so it's only the right answer when
+  // that's where this charge is headed. Otherwise work it out from power.
+  const carEta = target === 100 && snap.remaining_hours != null && snap.remaining_minutes != null
+    ? snap.remaining_hours * 60 + snap.remaining_minutes : null;
+  const pace = power || (place === 'home' ? avg.kw : null); // no power reading in the first minutes
+  const fromReading = carEta ?? (pace && kwhLeft != null ? kwhLeft / pace * 60 : null);
+  const readyAt = fromReading != null ? new Date(snap.recorded_at).getTime() + fromReading * 60000 : null;
+  const soFar = chargeCost(kwhSoFar, place, settings, avg);
+  const rest = chargeCost(kwhLeft, place, settings, avg);
+
+  const start = session && session.start_pct != null ? Math.round(Number(session.start_pct)) : null;
+  let progress = '';
+  if (start != null && pct != null && target > start) {
+    const n = Math.round(target) - start;
+    const now = Math.max(0, Math.min(n - 1, Math.round(pct) - start - 1));
+    progress = `<div class="st-ticks ${n <= 45 ? 'few' : ''}" role="img" aria-label="${Math.round(pct)}% now, started at ${start}%, heading for ${target}%">`
+      + Array.from({ length: n }, (_, i) => `<i class="${i === now ? 'now' : i < now ? 'on' : ''}" style="height:${n > 1 ? Math.round(16 + 40 * i / (n - 1)) : 56}px"></i>`).join('')
+      + `</div><div class="st-ends"><span><b>${start}%</b> ${fmtTime(session.started_at)}</span><span><b>${target}%</b> ${readyAt ? fmtTime(readyAt) : ''}</span></div>`;
+  }
+  return `<div class="st-split">${bigBlock(`${target}% in`, fmtHM(readyAt ? (readyAt - Date.now()) / 60000 : null))}${bigBlock('Power', power ? `${power.toFixed(power < 10 ? 1 : 0)}<small>kW</small>` : '&ndash;')}</div>`
+    + progress
+    + `<div class="st-stats">${statBlock('Cost so far', soFar == null ? '&ndash;' : fmtMoney(soFar))}${statBlock(`By ${target}%`, soFar == null || rest == null ? '&ndash;' : fmtMoney(soFar + rest))}${statBlock('Added', kwhSoFar == null ? '&ndash;' : kwhSoFar.toFixed(1), kwhSoFar == null ? '' : 'kWh')}</div>`;
+}
+
+function idleHtml(settings, pct, target, avg) {
+  if (pct != null && pct < target) {
+    const kwh = (target - pct) * avg.kwhPerPct, cost = chargeCost(kwh, 'home', settings, avg);
+    return `<div class="st-split">${bigBlock(`Charge to ${target}% at home`, fmtHM(kwh / avg.kw * 60))}${bigBlock('About', cost == null ? '&ndash;' : fmtMoney(cost))}</div>`;
+  }
+  const last = recentCharges.find(s => Number(s.end_pct) - Number(s.start_pct) >= 2) || recentCharges[0];
+  if (!last) return '';
+  return `<div class="st-split">${bigBlock('Last charge', fmtMoney(last.cost))}${bigBlock('Added', last.energy_added_kwh == null ? '&ndash;' : `${Number(last.energy_added_kwh).toFixed(1)}<small>kWh</small>`)}</div>
+    <div class="st-note">${fmtPct(last.start_pct)} to ${fmtPct(last.end_pct)}, finished ${fmtDateTime(last.ended_at)}</div>`;
+}
+
+function renderTiles(charging) {
+  const tiles = document.getElementById('st-tiles');
+  tiles.hidden = charging || !recentCharges.length;
+  tiles.style.display = tiles.hidden ? 'none' : 'grid';
+  if (tiles.hidden) return;
+  const month = computePreset('this-month');
+  const sum = computeSummary(recentCharges, month.start, month.end);
+  document.getElementById('tile-month-k').textContent = new Date().toLocaleDateString(undefined, { month: 'long' });
+  document.getElementById('tile-month').textContent = fmtMoney(sum.totalSpent);
+  document.getElementById('tile-per100').textContent = sum.costPerKm == null ? '–' : fmtMoney(sum.costPerKm * 100);
+}
+document.querySelectorAll('.st-tile').forEach(t => t.addEventListener('click', () => {
+  document.querySelector(`.tab-bar-btn[data-tab="${t.dataset.goto}"]`).click();
+}));
 
 // Trapezoidal integration of charging_power_kw across a session's snapshots,
 // holding the last known power flat through to "now" for the trailing gap
@@ -950,41 +1119,17 @@ function integrateEnergyKwh(snapshots, nowMs) {
   return totalKwh;
 }
 
-async function renderOpenSession(session, snap, settings) {
-  const group = document.getElementById('open-session-group');
-  const divider = document.getElementById('session-divider');
-  const card = document.getElementById('open-session-card');
-  if (!session) { group.style.display = 'none'; divider.style.display = 'none'; return; }
-  group.style.display = 'block';
-  divider.style.display = 'block';
-  const elapsedMs = Date.now() - new Date(session.started_at).getTime();
-  const elapsedH = elapsedMs / 3600000;
-  const elapsedStr = elapsedH < 1 ? `${Math.round(elapsedMs / 60000)} min` : `${Math.floor(elapsedH)}h ${Math.round((elapsedH % 1) * 60)}m`;
-
-  let kwhSoFar = null;
+async function openSessionKwh(session, pct, settings) {
   try {
     const snapshots = await sb(`vehicle_snapshots_public?select=recorded_at,charging_power_kw&recorded_at=gte.${encodeURIComponent(session.started_at)}&order=recorded_at.asc`);
-    kwhSoFar = integrateEnergyKwh(snapshots, Date.now());
+    const kwh = integrateEnergyKwh(snapshots, Date.now());
+    if (kwh != null) return kwh;
   } catch (err) { console.error('energy integration fetch failed', err); }
-  if (kwhSoFar == null) {
-    // Not enough power-reading history yet (e.g. seconds into a brand new
-    // session) -- fall back to the cruder %-delta estimate rather than
-    // showing nothing.
-    const pctDelta = snap && snap.battery_pct != null && session.start_pct != null
-      ? Number(snap.battery_pct) - Number(session.start_pct) : null;
-    kwhSoFar = pctDelta != null && settings.battery_capacity_kwh
-      ? (pctDelta / 100) * Number(settings.battery_capacity_kwh) : null;
-  }
-
-  const rate = session.location_type === 'home' ? settings.home_rate_per_kwh : settings.public_rate_per_kwh;
-  const costSoFar = kwhSoFar != null && rate != null ? kwhSoFar * rate : null;
-  card.innerHTML = `
-    <div class="row"><span class="k">Started</span><span class="v">${fmtTime(session.started_at)}</span></div>
-    <div class="row"><span class="k">Elapsed</span><span class="v">${elapsedStr}</span></div>
-    <div class="row"><span class="k">Energy so far</span><span class="v">${fmtKwh(kwhSoFar)}</span></div>
-    <div class="row"><span class="k">Cost so far</span><span class="v">${fmtMoney(costSoFar)}</span></div>
-    <div class="row"><span class="k">Where</span><span class="v">${session.location_type === 'home' ? 'Home' : session.location_type === 'public' ? 'Public' : 'Unknown'}</span></div>
-  `;
+  // Not enough power-reading history yet (e.g. seconds into a brand new
+  // session) -- fall back to the cruder %-delta estimate rather than
+  // showing nothing.
+  if (pct == null || session.start_pct == null || !settings.battery_capacity_kwh) return null;
+  return (pct - Number(session.start_pct)) / 100 * Number(settings.battery_capacity_kwh);
 }
 
 async function runWithButton(btn, label, task) {
@@ -994,18 +1139,6 @@ async function runWithButton(btn, label, task) {
   labelEl.textContent = label;
   try { await task(); } finally { btn.disabled = false; labelEl.textContent = original; }
 }
-
-document.getElementById('btn-light').addEventListener('click', () => {
-  if (!isAdmin()) { toast('Admins only.'); return; }
-  runWithButton(document.getElementById('btn-light'), 'Checking…', async () => {
-    const r = await fn('trigger-poll', {});
-    if (!r.ok) { toast('Could not start the check.'); return; }
-    toast('Checking…');
-    await new Promise(res => setTimeout(res, 15000));
-    await loadStatus();
-    toast('Updated');
-  });
-});
 
 document.getElementById('btn-full').addEventListener('click', async () => {
   if (!isAdmin()) { toast('Admins only.'); return; }
@@ -1020,7 +1153,7 @@ document.getElementById('btn-full').addEventListener('click', async () => {
 });
 
 // Refresh button (header, always visible). Admin: forces a real check of
-// the car right now (same call as "Light check" -- auto-upgrades itself to
+// the car right now (auto-upgrades itself to
 // a full update if it notices a charge just started/ended) so this isn't
 // just re-displaying whatever's already in the database, then reloads.
 // Non-admin: no permission to force a car check (trigger-poll is
@@ -1584,7 +1717,9 @@ document.getElementById('save-settings-btn').addEventListener('click', async () 
 // Boot
 // ============================================================
 boot();
+updateSky();
 statusTimer = setInterval(loadStatus, 30000);
+setInterval(updateSky, 60000);
 
 // iOS (especially a home-screen-added PWA) fully suspends a backgrounded
 // tab's JS -- the 30s timer above just stops, and whatever was on screen
@@ -1593,6 +1728,7 @@ statusTimer = setInterval(loadStatus, 30000);
 // show up: a plain tab switch (visibilitychange) and a page restored from
 // the back/forward cache after being fully suspended (pageshow).
 function refreshOnForeground() {
+  updateSky();
   if (authSession && !document.getElementById('login-screen').classList.contains('open')) {
     loadStatus();
   }
