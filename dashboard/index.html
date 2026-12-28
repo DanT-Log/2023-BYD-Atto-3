@@ -32,18 +32,18 @@
     --public: #4DA3FF; --public-deep: #17477F; --public-dig: #8CC4FF; --public-text: #7DBBFF;
     --warn: #F5C15C; --bad: #FF8A80;
     --live: var(--home); --live-deep: var(--home-deep); --live-dig: var(--home-dig); --glow: rgba(43,214,155,0.55);
-    --car: brightness(0.8); --tail: 1; --u: calc(min(100vw, 480px) / 390); color-scheme: dark;
+    --tail: 1; --u: calc(min(100vw, 480px) / 390); color-scheme: dark;
   }
-  body[data-sky="dawn"]{ --dig2: #FFC2A0; --car: brightness(0.9) sepia(0.12); }
-  body[data-sky="dusk"]{ --dig2: #F0A98C; --car: brightness(0.86); }
-  body[data-sky="rain"]{ --dig2: #AEBBC6; --car: brightness(0.8) saturate(0.8); }
+  body[data-sky="dawn"]{ --dig2: #FFC2A0; }
+  body[data-sky="dusk"]{ --dig2: #F0A98C; }
+  body[data-sky="rain"]{ --dig2: #AEBBC6; }
   body[data-sky="day"]{
     --base: #E2E7EC; --ink: #10171D; --sub: #3E4A54; --line: rgba(16,23,29,0.12);
     --glass: rgba(255,255,255,0.6); --panel: rgba(255,255,255,0.66); --sheet: #FFFFFF; --field: rgba(16,23,29,0.08);
     --track: rgba(16,23,29,0.22); --tick: rgba(16,23,29,0.16); --cta: #10171D; --cta-ink: #FFFFFF; --dig1: #0F2A40; --dig2: #2F6A96;
     --home: #0FA774; --home-dig: #0E7A56; --home-text: #08694A;
     --public: #1F7AE0; --public-dig: #1C5FA8; --public-text: #1759A8;
-    --warn: #7A4B00; --bad: #B3261E; --car: brightness(1.04); --tail: 0; color-scheme: light;
+    --warn: #7A4B00; --bad: #B3261E; --tail: 0; color-scheme: light;
   }
   *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body{ margin: 0; padding: 0; }
@@ -192,9 +192,10 @@
   /* Receipt */
   .receipt{ position: fixed; inset: 0; z-index: 150; overflow-y: auto; background: #0B0D11; color: #F4F6F7; }
   .receipt .in{ position: relative; max-width: 480px; min-height: 100%; margin: 0 auto; overflow: hidden; display: flex; flex-direction: column; padding: max(24px, calc(env(safe-area-inset-top) + 8px)) 24px calc(24px + env(safe-area-inset-bottom)); }
-  .receipt .bg{ position: absolute; left: 0; top: calc(var(--u) * -150); width: 100%; height: calc(var(--u) * 560); }
+  .receipt .bg{ position: absolute; object-fit: cover; left: 0; top: calc(var(--u) * -150); width: 100%; height: calc(var(--u) * 560); }
   .receipt h2{ position: relative; margin: 0; text-align: center; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: -0.03em; }
-  .receipt .rcar{ position: relative; display: block; width: calc(100% + 30px); margin: calc(var(--u) * 18) -15px 0; filter: brightness(.88); }
+  .receipt .car{ position: relative; left: 0; top: 0; width: calc(100% + 30px); height: auto; aspect-ratio: 1488/551; margin: calc(var(--u) * 18) -15px 0; transform: none; --daylight: 0; }
+  .receipt .car-mirror{ opacity: .3; }
   .ticket{ position: relative; margin-top: calc(var(--u) * 28); color: #10171D; }
   .ticket .t1, .ticket .t2{ background: #F4F6F7; padding: 20px 24px; }
   .ticket .t1{ border-radius: 28px 28px 0 0; } .ticket .t2{ border-radius: 0 0 28px 28px; }
@@ -245,7 +246,7 @@
   }
   .tab-bar-btn{ border: 0; border-radius: 999px; background: none; color: #B4BCC3; font-size: 13px; line-height: 16px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background .18s ease; }
   .tab-bar-btn svg{ width: 18px; height: 18px; }
-  .tab-bar-btn.active{ background: rgba(255,255,255,0.16); color: #FFFFFF; }
+  .tab-bar-btn.active{ color: #FFFFFF; }
   .modal-backdrop{ display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.55); align-items: center; justify-content: center; padding: 20px; }
   .modal-backdrop.open{ display: flex; }
   .modal{ width: 100%; max-width: 360px; max-height: 88vh; overflow-y: auto; border-radius: 28px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); padding: 22px; }
@@ -277,7 +278,7 @@
   #login-form input::placeholder{ color: var(--sub); opacity: 1; }
   #login-form .err{ color: var(--bad); font-size: 13px; line-height: 18px; min-height: 18px; margin: 8px 4px; }
   .toast{
-    position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 160; max-width: 85%; padding: 10px 18px; border-radius: 999px; text-align: center;
+    position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 160; width: max-content; max-width: min(85%, 400px); padding: 10px 18px; border-radius: 24px; text-align: center;
     background: var(--cta); color: var(--cta-ink); font-weight: 500; opacity: 0; transform: translateX(-50%) translateY(20px); transition: opacity .25s ease, transform .25s ease; pointer-events: none;
   }
   .toast.show{ opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -287,7 +288,6 @@
      the ground line and the battery number stay lined up on any phone. ---- */
   .scene{ position: relative; height: calc(var(--u) * 460); }
   .scene > *{ position: absolute; }
-  .sky{ left: 0; top: 0; width: 100%; height: calc(var(--u) * 560); pointer-events: none; }
   .glow{
     left: -15%; right: -15%; top: calc(var(--u) * 270); height: calc(var(--u) * 250); pointer-events: none;
     background: radial-gradient(50% 50% at 50% 50%, var(--glow), transparent);
@@ -306,30 +306,6 @@
   .st-charging .big-pct .n{ background-image: linear-gradient(180deg, var(--dig1) 25%, var(--live-dig) 85%); }
   .big-pct .p{ font-size: calc(var(--u) * 28); letter-spacing: 0; font-weight: 500; vertical-align: calc(var(--u) * 116); }
   .big-pct.three .p{ vertical-align: calc(var(--u) * 90); }
-  .car{ left: calc(var(--u) * 9); top: calc(var(--u) * 253); width: calc(var(--u) * 372); height: calc(var(--u) * 136); }
-  .car img{ display: block; width: 100%; height: 100%; filter: var(--car); }
-  .car-mask{
-    position: absolute; inset: 0; overflow: hidden;
-    -webkit-mask: url(scene/car.webp) 0 0/100% 100% no-repeat; mask: url(scene/car.webp) 0 0/100% 100% no-repeat;
-  }
-  .car-tint{ position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease .3s; background: linear-gradient(0deg, var(--glow), transparent 60%); }
-  .car-sweep{
-    position: absolute; left: 0; top: -15%; width: 30%; height: 130%; transform: translateX(-250%); mix-blend-mode: screen;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.95), var(--live), transparent);
-  }
-  .car-lamp{
-    position: absolute; left: -13%; top: 9%; width: 35%; height: 66%; opacity: 0; transition: opacity .5s ease; mix-blend-mode: screen;
-    background: radial-gradient(closest-side, rgba(235,245,255,0.95), rgba(210,230,255,0.25) 35%, transparent);
-  }
-  .car-tail{
-    position: absolute; left: 82%; top: 6%; width: 26%; height: 59%; opacity: var(--tail); mix-blend-mode: screen;
-    background: radial-gradient(closest-side, rgba(255,40,40,0.55), transparent);
-  }
-  /* The plug-in moment: added for ~1.7s when a charge starts while the app is open. */
-  .plug-in .car-sweep{ animation: car-sweep 1.5s cubic-bezier(.4,0,.2,1) both; }
-  .plug-in .car-lamp{ opacity: 1; }
-  @keyframes car-sweep{ from{ transform: translateX(350%) skewX(-18deg); } to{ transform: translateX(-250%) skewX(-18deg); } }
-
   .rain{ left: 0; right: 0; top: 0; height: calc(var(--u) * 450); overflow: hidden; pointer-events: none; }
   .rain i{ position: absolute; top: 0; width: 1.5px; border-radius: 1px; rotate: 6deg; background: linear-gradient(180deg, transparent, #DCE8F2); animation: rain-fall linear infinite; }
   @keyframes rain-fall{ from{ transform: translate(12px, -60px); } to{ transform: translate(-48px, 560px); } }
@@ -385,8 +361,111 @@
   .st-ends b{ color: var(--ink); font-weight: 500; }
   .confirming .st-stats{ display: none; } /* keeps the limit buttons clear of the tab bar */
   .st-stats{ display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+  /* ---- Colours that fade when the sky changes ---- */
+  @property --base{ syntax: '<color>'; inherits: true; initial-value: #0B0D11; }
+  @property --ink{ syntax: '<color>'; inherits: true; initial-value: #F4F6F7; }
+  @property --sub{ syntax: '<color>'; inherits: true; initial-value: #B0B9C0; }
+  @property --dig1{ syntax: '<color>'; inherits: true; initial-value: #FFFFFF; }
+  @property --dig2{ syntax: '<color>'; inherits: true; initial-value: #A9C6DA; }
+  body{ transition: --base .9s ease, --ink .5s ease, --sub .5s ease, --dig1 .9s ease, --dig2 .9s ease; }
+
+  /* ---- Sky layers. All five skies share one skyline, so stacking two and
+     fading the top one blends dusk into night without the city jumping.
+     --px (-1 to 1) and --sy (pixels scrolled) move each layer a little
+     differently, which is what gives the scene its depth. ---- */
+  .sky{ left: -3.85%; top: 0; width: 107.7%; height: calc(var(--u) * 560); pointer-events: none; -webkit-mask: linear-gradient(#000 66%, transparent 96%); mask: linear-gradient(#000 66%, transparent 96%); transform: translate3d(calc(var(--px, 0) * -7px), calc(var(--sy, 0) * .38px), 0); }
+  .sky > *{ position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sky .rainy{ transition: opacity 1.6s ease; }
+  .sky > .stars{ height: 48%; transition: opacity 1.6s ease; }
+  .stars i{ position: absolute; left: 0; top: 0; width: 1.5px; height: 1.5px; border-radius: 50%; animation: twinkle 5s ease-in-out infinite; }
+  .stars i:nth-child(2){ animation-delay: -1.7s; } .stars i:nth-child(3){ animation-delay: -3.4s; }
+  @keyframes twinkle{ 50%{ opacity: .45; } }
+  .sky > .moon{ inset: auto; width: calc(var(--u) * 30); height: calc(var(--u) * 30); transition: opacity 1.6s ease; filter: drop-shadow(0 0 12px rgba(220,232,245,0.55)); }
+  .big-pct, .month-top{ transform: translate3d(calc(var(--px, 0) * -3px), calc(var(--sy, 0) * .2px), 0); }
+
+  /* ---- The car: body, spokes that can turn, a mirror image on the ground ---- */
+  .car{ left: calc(var(--u) * 9); top: calc(var(--u) * 252); width: calc(var(--u) * 372); height: calc(var(--u) * 137.75); transform: translate3d(calc(var(--px, 0) * 5px), 0, 0); }
+  .car-roll, .car-paint{ position: absolute; inset: 0; }
+  .car-paint img{ position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .car-paint .dayside{ opacity: var(--daylight, 0); transition: opacity 1.2s ease; }
+  .car-paint .spokes{ width: 11.91%; height: auto; aspect-ratio: 1; top: 60.6%; }
+  .car-paint .spokes.f{ left: 12.8%; } .car-paint .spokes.r{ left: 74.21%; }
+  .car-mirror{ position: absolute; left: 0; right: 0; top: 96.6%; height: 100%; transform: scaleY(-1); opacity: .42; filter: blur(2.5px); -webkit-mask: linear-gradient(transparent 52%, #000); mask: linear-gradient(transparent 52%, #000); }
+  .car-shadow{ position: absolute; left: 3%; right: 2%; top: 92%; height: 9%; border-radius: 50%; background: rgba(0,0,0,0.8); filter: blur(5px); }
+  .car-mask{ position: absolute; inset: 0; overflow: hidden; -webkit-mask: url(scene/car-day.webp) 0 0/100% 100% no-repeat; mask: url(scene/car-day.webp) 0 0/100% 100% no-repeat; }
+  .car-drops{ position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 2s ease; }
+  body[data-sky="rain"] .car-drops{ opacity: 1; }
+  .car-tint{ position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease .3s; background: linear-gradient(0deg, var(--glow), transparent 60%); }
+  .car-sweep{ position: absolute; left: 0; top: -15%; width: 30%; height: 130%; transform: translateX(-250%); mix-blend-mode: screen; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.95), var(--live), transparent); }
+  /* Headlight: always on after dark, a wider beam while something is happening. */
+  .car-lamp{ position: absolute; left: -15%; top: 18%; width: 36%; height: 58%; opacity: var(--lamps, .5); transition: opacity .6s ease; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(240,247,255,0.8), rgba(210,230,255,0.2) 34%, transparent); }
+  .car-tail{ position: absolute; left: 83%; top: 8%; width: 27%; height: 58%; opacity: var(--tail); mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255,40,40,0.5), transparent); transition: opacity .6s ease; }
+
+  /* ---- Opening the app: the city fades up, the car rolls in and brakes, the panels rise ---- */
+  .intro .sky{ animation: city-in 1s ease both; }
+  .intro .car-roll{ animation: roll-in 1.25s cubic-bezier(.16,.72,.24,1) both; }
+  .intro .spokes{ animation: wheels-in 1.25s cubic-bezier(.16,.72,.24,1) both; }
+  .intro .car-tail{ animation: brake 1.5s ease both; }
+  .intro .big-pct{ animation: rise-in .7s cubic-bezier(.2,.7,.2,1) .35s both; }
+  .intro .st-head, .intro .strip, .intro .st-under{ animation: fade-in .5s ease .55s both; }
+  .intro .st-body > *{ animation: rise-in .6s cubic-bezier(.2,.7,.2,1) .5s both; }
+  .intro .st-body > :nth-child(2){ animation-delay: .6s; }
+  @keyframes city-in{ from{ opacity: 0; } }
+  @keyframes roll-in{ from{ transform: translateX(calc(var(--u) * 400)); } }
+  @keyframes wheels-in{ from{ transform: rotate(799deg); } }
+  @keyframes brake{ 0%, 45%{ opacity: var(--tail); } 78%{ opacity: 1; filter: brightness(2.4); } 100%{ opacity: var(--tail); filter: none; } }
+  @keyframes rise-in{ from{ opacity: 0; translate: 0 26px; } }
+  @keyframes fade-in{ from{ opacity: 0; } }
+
+  /* ---- The plug-in moment, and the first look at a full battery ---- */
+  .plug-in .car-sweep{ animation: car-sweep 1.5s cubic-bezier(.4,0,.2,1) both; }
+  .plug-in .car-lamp, .full-moment .car-lamp{ opacity: 1; }
+  @keyframes car-sweep{ from{ transform: translateX(350%) skewX(-18deg); } to{ transform: translateX(-250%) skewX(-18deg); } }
+  .full-moment .car-sweep{ animation: car-sweep 1.7s cubic-bezier(.4,0,.2,1) .15s both; }
+  .full-moment .glow{ animation: bloom 2.4s ease both; }
+  .full-moment .strip::after{ content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 2px; background: linear-gradient(90deg, transparent, #FFFFFF 45%, var(--home) 55%, transparent) 0 0/45% 100% no-repeat; box-shadow: 0 0 26px 4px rgba(43,214,155,0.55); animation: strip-full 1.5s ease both; }
+  .full-moment .big-pct .n{ background-image: linear-gradient(105deg, var(--dig1) 38%, #7CF5CB 48%, #FFFFFF 52%, var(--dig2) 62%); background-size: 320% 100%; animation: shine 1.7s ease .1s both; }
+  @keyframes bloom{ 0%, 100%{ opacity: 0; transform: scale(.8); } 45%{ opacity: 1; transform: scale(1.15); } }
+  @keyframes strip-full{ from{ background-position: -80% 0; opacity: 1; } 80%{ opacity: 1; } to{ background-position: 180% 0; opacity: 0; } }
+  @keyframes shine{ from{ background-position: 100% 0; } to{ background-position: 0 0; } }
+
+  /* ---- Loading: shapes where the numbers will be ---- */
+  .sk{ display: block; border-radius: 10px; background: linear-gradient(100deg, var(--field) 35%, var(--track) 50%, var(--field) 65%) 0 0/300% 100%; animation: shimmer 1.4s linear infinite; }
+  @keyframes shimmer{ from{ background-position: 120% 0; } to{ background-position: -30% 0; } }
+  .bars .sk{ flex: 1; border-radius: 12px 12px 4px 4px; }
+  .curve > .sk{ height: 76px; margin: 26px 24px 0; border-radius: 18px; }
+
+  /* ---- Moving between screens (skipped where the browser can't) ---- */
+  .tab-bar{ view-transition-name: tabs; }
+  .tab-bar::before{ content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: calc((100% - 20px) / 3); border-radius: 999px; background: rgba(255,255,255,0.16); transform: translateX(calc(var(--tab, 0) * (100% + 4px))); transition: transform .38s cubic-bezier(.3,1.25,.4,1); }
+  .tab-bar-btn{ position: relative; }
+  .tab-bar-btn.active{ background: none; }
+  .panel.active .car{ view-transition-name: car; }
+  ::view-transition-group(*){ animation-duration: .36s; animation-timing-function: cubic-bezier(.3,.7,.2,1); }
+  ::view-transition-old(tabs){ display: none; } ::view-transition-new(tabs){ animation: none; }
+  ::view-transition-group(tabs){ z-index: 10; }
+  ::view-transition-old(root){ animation: vt-out .18s ease both; } ::view-transition-new(root){ animation: vt-in .36s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes vt-out{ to{ opacity: 0; transform: translateX(var(--vt-out, 0)); } }
+  @keyframes vt-in{ from{ opacity: 0; transform: translateX(var(--vt-in, 0)); } }
+  :root[data-nav="right"]{ --vt-in: 36px; --vt-out: -24px; } :root[data-nav="left"]{ --vt-in: -36px; --vt-out: 24px; }
+  ::view-transition-old(car):only-child{ animation: drive-off .34s cubic-bezier(.5,0,.8,.5) both; }
+  ::view-transition-new(car):only-child{ animation: drive-in .46s cubic-bezier(.16,.72,.24,1) both; }
+  @keyframes drive-off{ to{ transform: translateX(-120%); } } @keyframes drive-in{ from{ transform: translateX(120%); } }
+  .receipt:not([hidden]) .ticket{ animation: print .55s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes print{ from{ clip-path: inset(0 0 100% 0); translate: 0 -18px; } to{ clip-path: inset(0 0 0 0); } }
+  .modal-backdrop.open .modal{ animation: rise-in .32s cubic-bezier(.2,.8,.2,1) both; }
+  .bar i{ transform-origin: bottom; }
+  .bars.grow .bar i{ animation: grow .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes grow{ from{ transform: scaleY(0); } }
   @media (prefers-reduced-motion: reduce){
-    .plug-in .car-sweep, .rain i, .streaks i, .st-charging .strip-fill::after, .st-ticks i.now, .st-starting .st-dot{ animation: none; }
+    .intro *, .plug-in *, .full-moment *, .full-moment .strip::after, .stars i, .sk, .bars.grow .bar i, .receipt .ticket, .modal-backdrop.open .modal{ animation: none !important; }
+    .sky, .big-pct, .month-top, .car{ transform: none; }
+    .tab-bar::before, body{ transition: none; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*){ animation: none !important; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .rain i, .streaks i, .st-charging .strip-fill::after, .st-ticks i.now, .st-starting .st-dot{ animation: none; }
   }
 </style>
 </head>
@@ -396,19 +475,14 @@
   <!-- ============ STATUS ============ -->
   <div class="panel active" id="panel-status">
     <div class="scene">
-      <img class="sky" data-sky-img alt="">
+      <div class="sky" data-sky-layers aria-hidden="true"></div>
       <div class="streaks" aria-hidden="true"><i style="top:36%;width:90px;opacity:0.5;animation-duration:1.3s;animation-delay:-0s"></i><i style="top:48%;width:160px;opacity:0.35;animation-duration:1.7s;animation-delay:-0.5s"></i><i style="top:58%;width:70px;opacity:0.6;animation-duration:1.1s;animation-delay:-0.9s"></i><i style="top:70%;width:200px;opacity:0.4;animation-duration:1.5s;animation-delay:-0.2s"></i><i style="top:82%;width:120px;opacity:0.7;animation-duration:1.0s;animation-delay:-0.7s"></i><i style="top:93%;width:180px;opacity:0.8;animation-duration:0.9s;animation-delay:-0.35s"></i></div>
       <div class="glow"></div>
       <div class="rain" id="rain" aria-hidden="true" hidden></div>
-      <h1 class="big-pct" id="big-pct"><span class="n" id="big-pct-n">&ndash;</span><span class="p">%</span></h1>
-      <div class="car">
-        <img src="scene/car.webp" alt="White BYD Atto 3">
-        <div class="car-mask" aria-hidden="true"><div class="car-tint"></div><div class="car-sweep"></div></div>
-        <div class="car-lamp" aria-hidden="true"></div>
-        <div class="car-tail" aria-hidden="true"></div>
-      </div>
+      <h1 class="big-pct" id="big-pct"><span class="n" id="big-pct-n"></span><span class="p" hidden>%</span></h1>
+      <div class="car" data-car></div>
       <div class="st-head">
-        <div class="st-state"><span class="st-dot"></span><span id="status-label" role="status">Loading…</span></div>
+        <div class="st-state"><span class="st-dot"></span><span id="status-label" role="status">Checking the car</span></div>
         <button class="icon-btn" id="refresh-btn" aria-label="Refresh" title="Refresh">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
         </button>
@@ -425,7 +499,7 @@
 
     <div class="st-body">
       <div class="st-panel" id="st-panel">
-        <div id="st-detail"></div>
+        <div id="st-detail"><div class="st-split"><div><span class="sk" style="width:96px;height:13px"></span><span class="sk" style="width:132px;height:36px;margin-top:8px"></span></div><div><span class="sk" style="width:56px;height:13px;margin-left:auto"></span><span class="sk" style="width:96px;height:36px;margin-top:8px"></span></div></div><span class="sk" style="height:56px;margin-top:16px;border-radius:28px"></span></div>
         <div class="btn-pair" id="limit-confirm" style="margin-top:16px" hidden>
           <button class="btn btn-secondary" id="limit-cancel">Cancel</button>
           <button class="btn btn-primary" id="limit-save"><span class="btn-label"></span></button>
@@ -456,14 +530,14 @@
       </div>
       <div class="page-hero">
         <div class="k">Spent on charging</div>
-        <h1 class="big" id="hist-spent">&ndash;</h1>
+        <h1 class="big" id="hist-spent"><span class="sk" style="width:210px;height:62px;margin:9px 0;border-radius:18px"></span></h1>
       </div>
-      <div class="hist-stats" id="hist-stats"></div>
-      <div class="bars" id="bars"></div>
+      <div class="hist-stats" id="hist-stats"><div><span class="sk" style="width:52px;height:13px"></span><span class="sk" style="width:84px;height:28px;margin-top:8px"></span></div><div><span class="sk" style="width:52px;height:13px"></span><span class="sk" style="width:84px;height:28px;margin-top:8px"></span></div><div><span class="sk" style="width:52px;height:13px"></span><span class="sk" style="width:84px;height:28px;margin-top:8px"></span></div></div>
+      <div class="bars" id="bars"><span class="sk" style="height:62px"></span><span class="sk" style="height:150px"></span><span class="sk" style="height:84px"></span><span class="sk" style="height:40px"></span><span class="sk" style="height:74px"></span><span class="sk" style="height:96px"></span></div>
       <div class="bars-ends" id="bars-ends"></div>
       <div class="stack">
         <div class="st-panel" id="hist-split" hidden></div>
-        <div id="sessions-list"></div>
+        <div id="sessions-list"><span class="sk" style="height:44px;margin:10px 0;border-radius:18px"></span><span class="sk" style="height:44px;margin:10px 0;border-radius:18px"></span><span class="sk" style="height:44px;margin:10px 0;border-radius:18px"></span><span class="sk" style="height:44px;margin:10px 0;border-radius:18px"></span></div>
       </div>
       <div class="attribution" id="osm-attribution-history" hidden>Location data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
     </div>
@@ -486,9 +560,9 @@
   <!-- ============ MONTH IN REVIEW ============ -->
   <div class="panel" id="panel-month">
     <div class="month-scene">
-      <img class="sky" data-sky-img alt="">
+      <div class="sky" data-sky-layers aria-hidden="true"></div>
       <div class="month-top"><div id="month-label" style="color:var(--sub)"></div><h1 class="big" id="month-big"><span class="grad" id="month-hero"></span></h1></div>
-      <div class="car"><img src="scene/car.webp" alt="White BYD Atto 3"><div class="car-tail" aria-hidden="true"></div></div>
+      <div class="car" data-car></div>
       <div class="st-head">
         <button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
         <div style="display:flex; align-items:center;">
@@ -607,7 +681,7 @@
   <div class="in">
     <img class="bg" src="scene/dawn.webp" alt="">
     <h2 id="receipt-title"></h2>
-    <img class="rcar" src="scene/car.webp" alt="White BYD Atto 3">
+    <div class="car" data-car></div>
     <div class="ticket" id="ticket"></div>
     <div class="btn-pair">
       <button class="btn btn-secondary" id="receipt-share">Share</button>
@@ -634,9 +708,9 @@
 <div id="login-screen">
   <div class="login-in">
     <div class="login-scene">
-      <img class="sky" data-sky-img alt="">
+      <div class="sky" data-sky-layers aria-hidden="true"></div>
       <h1><span class="grad">Atto 3</span></h1>
-      <div class="car"><img src="scene/car.webp" alt="White BYD Atto 3"><div class="car-tail" aria-hidden="true"></div></div>
+      <div class="car" data-car></div>
     </div>
     <!-- A real <form> (not just bare inputs) is what gets Safari/iOS to
          reliably offer "Save Password" / Face ID autofill afterwards. -->
@@ -680,6 +754,14 @@
       <button class="btn btn-secondary" id="range-cancel">Cancel</button>
       <button class="btn btn-primary" id="range-apply">Apply</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+  <div class="modal">
+    <h3 id="ask-title"></h3>
+    <p id="ask-body" style="margin:10px 0 0;color:var(--sub)"></p>
+    <div class="modal-buttons"><button class="btn btn-secondary" id="ask-no">Cancel</button><button class="btn btn-primary" id="ask-yes"></button></div>
   </div>
 </div>
 
@@ -728,6 +810,60 @@ const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'num
 const fmtTime = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const fmtDateTime = (iso) => `${fmtDate(iso)}, ${fmtTime(iso)}`;
 
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// The car and sky are the same everywhere they appear, so they're built once here.
+const paintHtml = (alt) => ['night', 'day'].map(k => `<img class="${k}side" src="scene/car-${k}.webp" alt="${k === 'night' ? alt : ''}">` + ['f', 'r'].map(w => `<img class="${k}side spokes ${w}" src="scene/wheel-${k}.webp" alt="">`).join('')).join('');
+document.querySelectorAll('[data-car]').forEach(el => {
+  el.innerHTML = `<div class="car-roll"><div class="car-mirror car-paint" style="position:absolute;inset:auto 0 auto 0;top:96.6%" aria-hidden="true">${paintHtml('')}</div><div class="car-shadow" aria-hidden="true"></div>
+    <div class="car-paint">${paintHtml('White BYD Atto 3')}</div>
+    <div class="car-mask" aria-hidden="true"><img class="car-drops" src="scene/drops.webp" alt=""><div class="car-tint"></div><div class="car-sweep"></div></div>
+    <div class="car-lamp" aria-hidden="true"></div><div class="car-tail" aria-hidden="true"></div></div>`;
+});
+const starDots = (n, seed) => Array.from({ length: n }, (_, i) => { const r = (k) => ((Math.sin((i + 1) * 12.9898 * seed + k * 78.233) * 43758.5453) % 1 + 1) % 1; const x = r(1) * 430, y = r(2) * r(3) * 250 + 6; return `${x.toFixed(0)}px ${(y < 78 && x < 230 ? y + 78 : y).toFixed(0)}px ${r(4) > .88 ? '.6px' : '0'} rgba(${r(5) > .7 ? '255,236,214' : '226,236,255'},${(.25 + r(6) * .65).toFixed(2)})`; }).join(',');
+document.querySelectorAll('[data-sky-layers]').forEach(el => {
+  el.innerHTML = `<img data-sky-a alt=""><img data-sky-b alt=""><div class="stars">${[1, 2, 3].map(k => `<i style="box-shadow:${starDots(26, k)}"></i>`).join('')}</div><svg class="moon" viewBox="0 0 40 40"><path fill="#EEF3F8"/></svg><img class="rainy" src="scene/rain.webp" alt="" style="opacity:0">`;
+});
+
+// Asks in the app's own style. Resolves true or false.
+function ask(title, body, yes) {
+  const box = document.getElementById('ask'), before = document.activeElement;
+  document.getElementById('ask-title').textContent = title;
+  document.getElementById('ask-body').textContent = body;
+  document.getElementById('ask-yes').textContent = yes;
+  box.classList.add('open');
+  document.getElementById('ask-no').focus();
+  return new Promise(done => {
+    const end = (v) => { box.classList.remove('open'); box.onclick = document.onkeydown = null; before?.focus?.({ preventScroll: true }); done(v); };
+    document.getElementById('ask-yes').onclick = () => end(true);
+    document.getElementById('ask-no').onclick = () => end(false);
+    box.onclick = e => { if (e.target === box) end(false); };
+    document.onkeydown = e => { if (e.key === 'Escape') end(false); };
+  });
+}
+
+// ---- Depth: layers drift as you scroll, or drag a finger across the scene, then settle back.
+let tiltGoal = 0, tiltNow = 0, tiltFrame = null;
+function stepTilt() {
+  tiltNow += (tiltGoal - tiltNow) * .12;
+  if (Math.abs(tiltGoal - tiltNow) < .004) tiltNow = tiltGoal;
+  document.body.style.setProperty('--px', tiltNow.toFixed(3));
+  tiltFrame = tiltNow === tiltGoal ? null : requestAnimationFrame(stepTilt);
+}
+const tilt = (v) => { if (calm()) return; tiltGoal = v; tiltFrame ??= requestAnimationFrame(stepTilt); };
+document.querySelectorAll('.scene, .month-scene').forEach(el => {
+  let from = null;
+  el.addEventListener('pointerdown', e => { from = e.clientX; });
+  el.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || from != null) tilt(Math.max(-1, Math.min(1, e.pointerType === 'mouse' ? (e.clientX - innerWidth / 2) / 240 : (e.clientX - from) / 90))); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, () => { from = null; tilt(0); }));
+});
+let scrollQueued = false;
+addEventListener('scroll', () => {
+  if (scrollQueued) return;
+  scrollQueued = true;
+  requestAnimationFrame(() => { scrollQueued = false; document.body.style.setProperty('--sy', Math.max(-120, Math.min(420, scrollY))); });
+}, { passive: true });
+
 let toastTimer = null;
 function toast(msg) {
   const el = document.getElementById('toast');
@@ -742,9 +878,11 @@ function toast(msg) {
 // ============================================================
 document.querySelectorAll('.tab-bar-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-bar-btn').forEach(b => b.classList.toggle('active', b === btn));
+    const all = [...document.querySelectorAll('.tab-bar-btn')], from = all.findIndex(b => b.classList.contains('active')), to = all.indexOf(btn);
+    all.forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelector('.tab-bar').style.setProperty('--tab', to);
     pageStack.length = 0;
-    showPanel(`panel-${btn.dataset.tab}`, { back: true });
+    showPanel(`panel-${btn.dataset.tab}`, { back: true, nav: to > from ? 'right' : 'left' });
     if (btn.dataset.tab === 'history') loadHistory(); // cheap, and a charge may have finished since
   });
 });
@@ -868,6 +1006,7 @@ async function onLoginSubmit(e) {
   if (!result.ok) { errEl.textContent = result.error; return; }
   hideLoginScreen();
   updateRoleUI();
+  playIntro();
   loadStatus();
 }
 document.getElementById('login-form').addEventListener('submit', onLoginSubmit);
@@ -883,6 +1022,7 @@ async function boot() {
   if (!authSession) { showLoginScreen(); return; }
   hideLoginScreen();
   updateRoleUI();
+  playIntro();
   loadStatus();
 }
 
@@ -938,6 +1078,7 @@ const SKY_LAT = -33.87, SKY_LNG = 151.21;
 const SKIES = ['dawn', 'day', 'dusk', 'night', 'rain'];
 const forcedSky = SKIES.find(k => k === new URLSearchParams(location.search).get('sky'));
 let currentSky = null, isRaining = false, rainCheckedAt = 0;
+let skyClock = () => new Date();
 
 function sunAltitude(date) {
   const rad = Math.PI / 180, d = date.getTime() / 86400000 - 10957.5; // days since J2000
@@ -947,11 +1088,19 @@ function sunAltitude(date) {
   const hourAngle = rad * (280.46062 + 360.98564737 * d + SKY_LNG) - ra;
   return Math.asin(Math.sin(rad * SKY_LAT) * Math.sin(dec) + Math.cos(rad * SKY_LAT) * Math.cos(dec) * Math.cos(hourAngle)) / rad;
 }
-function skyForTime(date) {
-  const alt = sunAltitude(date);
-  if (alt > 6) return 'day';
-  if (alt < -8) return 'night';
-  return sunAltitude(new Date(date.getTime() + 600000)) > alt ? 'dawn' : 'dusk';
+// Two skies and how far between them, so it changes as slowly as the real one.
+function skyBlend(date) {
+  const alt = sunAltitude(date), low = sunAltitude(new Date(date.getTime() + 600000)) > alt ? 'dawn' : 'dusk';
+  const ease = (from, to) => { const t = Math.min(1, Math.max(0, (alt - from) / (to - from))); return t * t * (3 - 2 * t); };
+  if (alt >= 11) return { a: 'day', b: low, t: 0, alt };
+  if (alt >= -1) return { a: 'day', b: low, t: ease(11, 1), alt };
+  return { a: low, b: 'night', t: ease(-5, -12), alt };
+}
+// Lit fraction and which side, from the days since a known new moon.
+function moonPath(date) {
+  const age = (((date.getTime() / 86400000 - 10962.76) % 29.530588) + 29.530588) % 29.530588 / 29.530588, waxing = age < .5, k = Math.cos(age * 2 * Math.PI) * 17;
+  // From Sydney the waxing moon is lit on its left.
+  return `M20 3 A17 17 0 0 ${waxing ? 0 : 1} 20 37 A${Math.abs(k).toFixed(2)} 17 0 0 ${(k > 0) === waxing ? 1 : 0} 20 3 Z`;
 }
 async function updateSky() {
   applySky();
@@ -964,13 +1113,26 @@ async function updateSky() {
   applySky();
 }
 function applySky() {
-  const sky = forcedSky || (isRaining ? 'rain' : skyForTime(new Date()));
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = sky === 'day' ? '#5E9BD0' : '#0B0D11'; });
+  const now = skyClock(), wet = forcedSky ? forcedSky === 'rain' : isRaining;
+  const mix = forcedSky && !wet ? { a: forcedSky, b: forcedSky, t: 0, alt: { day: 40, night: -30 }[forcedSky] ?? 0 } : skyBlend(now);
+  const sky = wet ? 'rain' : mix.t < (mix.a === 'day' ? .3 : .5) ? mix.a : mix.b; // leaves daytime's dark text early, before the sky gets too dim for it
+  const set = (sel, fn) => document.querySelectorAll(sel).forEach(fn), src = (k) => `scene/${k}.webp`;
+  set('[data-sky-a]', i => { if (!i.src.endsWith(src(mix.a))) i.src = src(mix.a); });
+  set('[data-sky-b]', i => { if (!i.src.endsWith(src(mix.b))) i.src = src(mix.b); i.style.opacity = mix.t; });
+  set('.sky .rainy', i => { i.style.opacity = wet ? 1 : 0; });
+  const dark = wet ? 0 : Math.min(1, Math.max(0, (-4 - mix.alt) / 8));
+  set('.stars', i => { i.style.opacity = dark; });
+  // The moon crosses right to left, as it does facing north.
+  const h = (now.getHours() + now.getMinutes() / 60 + 6) % 24 / 12;
+  set('.moon', m => { m.style.opacity = dark; m.style.left = `${(86 - h * 70).toFixed(1)}%`; m.style.top = `${(13.5 + Math.pow(h * 2 - 1, 2) * 9).toFixed(1)}%`; m.firstElementChild.setAttribute('d', moonPath(now)); });
+  const light = wet ? .18 : Math.min(1, Math.max(0, (mix.alt + 1) / 10));
+  document.body.style.setProperty('--daylight', light.toFixed(2));
+  document.body.style.setProperty('--lamps', (.62 * (1 - light)).toFixed(2));
+  set('meta[name="theme-color"]', m => { m.content = sky === 'day' ? '#5E9BD0' : '#0B0D11'; });
   if (sky === currentSky) return;
   currentSky = sky;
   document.body.dataset.sky = sky;
-  document.querySelectorAll('[data-sky-img]').forEach(img => { img.src = `scene/${sky}.webp`; });
-  document.body.style.setProperty('--sky-img', `url(scene/${sky}.webp)`);
+  document.body.style.setProperty('--sky-img', `url(${src(sky)})`);
   const rain = document.getElementById('rain');
   rain.hidden = sky !== 'rain';
   rain.innerHTML = sky !== 'rain' ? '' : Array.from({ length: 70 }, () => {
@@ -1020,21 +1182,50 @@ const bigBlock = (k, v) => `<div><div class="st-k">${k}</div><div class="st-v">$
 function setBigPct(pct) {
   document.getElementById('big-pct-n').textContent = pct == null ? '–' : Math.round(pct);
   document.getElementById('big-pct').classList.toggle('three', pct != null && Math.round(pct) >= 100);
+  document.querySelector('#big-pct .p').hidden = pct == null;
 }
 
-// Lights sweep the car, the lamps flash and the number counts up.
-function playPlugIn(pct) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || pct == null) return;
-  const panel = document.getElementById('panel-status');
-  panel.classList.add('plug-in');
-  setTimeout(() => panel.classList.remove('plug-in'), 1700);
-  const t0 = performance.now();
+let countGoal = null;
+function countUp(pct, { wait = 0, time = 1200 } = {}) {
+  countGoal = pct;
+  cancelAnimationFrame(countUpFrame);
+  const t0 = performance.now(), three = Math.round(pct) >= 100;
   const step = (now) => {
-    const f = Math.min(1, Math.max(0, (now - t0 - 350) / 1400));
+    const f = Math.min(1, Math.max(0, (now - t0 - wait) / time));
     setBigPct(pct * (1 - Math.pow(1 - f, 3)));
+    document.getElementById('big-pct').classList.toggle('three', three); // one size throughout, so it doesn't jump on reaching 100
     countUpFrame = f < 1 ? requestAnimationFrame(step) : null;
   };
   countUpFrame = requestAnimationFrame(step);
+}
+function moment(name, ms) {
+  const panel = document.getElementById('panel-status');
+  panel.classList.remove(name);
+  void panel.offsetWidth; // restarts it if it's already playing
+  panel.classList.add(name);
+  setTimeout(() => panel.classList.remove(name), ms);
+}
+
+// Once each time the app is opened: the car rolls in while the first reading loads.
+let introCount = false;
+function playIntro() {
+  if (calm()) return;
+  introCount = true;
+  moment('intro', 1700);
+}
+// Lights sweep the car, the lamps flash and the number counts up.
+function playPlugIn(pct) {
+  if (calm() || pct == null) return;
+  moment('plug-in', 1700);
+  countUp(pct, { wait: 350, time: 1400 });
+}
+// The first time it's seen full after a charge, and never again for that charge.
+const FULL_SEEN_KEY = 'atto3_full_seen';
+function maybeCelebrate(pct, charging) {
+  const id = recentCharges[0]?.id;
+  if (charging || pct !== 100 || id == null || calm()) return;
+  try { if (localStorage.getItem(FULL_SEEN_KEY) === String(id)) return; localStorage.setItem(FULL_SEEN_KEY, String(id)); } catch { return; }
+  setTimeout(() => moment('full-moment', 2500), introCount ? 1500 : 200);
 }
 
 async function renderStatus(snap, settings, openSession) {
@@ -1044,6 +1235,10 @@ async function renderStatus(snap, settings, openSession) {
   // old state showing next to half the new one.
   const energy = charging && openSession ? await openSessionEnergy(openSession, pct, settings) : { kwh: null, points: [] };
   if (charging && wasCharging === false) playPlugIn(pct);
+  else if (introCount && pct != null) countUp(pct, { wait: 150, time: 1000 });
+  else if (countUpFrame && countGoal !== pct) { cancelAnimationFrame(countUpFrame); countUpFrame = null; } // a newer reading beats a count still running
+  maybeCelebrate(pct, charging);
+  introCount = false;
   wasCharging = charging;
   lastRender = { snap, settings, session: openSession, pct, charging, energy };
   drawStatus();
@@ -1309,7 +1504,7 @@ document.getElementById('refresh-btn').addEventListener('click', async () => {
 
 document.getElementById('btn-session').addEventListener('click', async () => {
   if (!isAdmin()) { toast('Admins only.'); return; }
-  if (!confirm('Send a real start-charging command to the car? Make sure it\'s actually plugged in first.')) return;
+  if (!await ask('Start charging?', 'This sends a real command to the car, so check it is plugged in first.', 'Start')) return;
   runWithButton(document.getElementById('btn-session'), 'Starting…', async () => {
     const r = await fn('control-charge', { action: 'start' });
     if (!r.ok || !r.data.triggered) { toast('Could not send the start command.'); return; }
@@ -1405,6 +1600,7 @@ async function loadHistory() {
 
 let rangeSessions = [];      // what the list and bars are showing, newest first
 let selectedId = null;
+let barsFor = null;           // bars grow in when the range changes, not on every redraw
 
 const placeOf = (s) => s.location_type === 'home' || s.location_type === 'public' ? s.location_type : null;
 const placeClass = (s) => placeOf(s) ? `is-${placeOf(s)}` : '';
@@ -1425,6 +1621,7 @@ function applyRange() {
     + statBlock('Driven', Math.round(sum.totalKm).toLocaleString(), 'km')
     + statBlock('Per 100 km', sum.costPerKm == null ? '&ndash;' : fmtMoney(sum.costPerKm * 100));
   renderBars();
+  if (barsFor !== label + rangeSessions.length) { barsFor = label + rangeSessions.length; const box = document.getElementById('bars'); box.classList.remove('grow'); void box.offsetWidth; box.classList.add('grow'); setTimeout(() => box.classList.remove('grow'), 900); }
   renderSplit();
   renderSessionsList();
 }
@@ -1610,16 +1807,26 @@ document.getElementById('sessions-list').addEventListener('click', e => {
 // Pages opened from a tab (one charge, month in review) stack on top of it;
 // back returns to whatever opened them, at the same scroll position.
 const pageStack = [];
-function showPanel(id, { back = false } = {}) {
+function showPanel(id, { back = false, nav = back ? 'left' : 'right', y = 0, link = null } = {}) {
   const current = document.querySelector('.panel.active');
   if (!back && current && current.id !== id) pageStack.push({ id: current.id, y: window.scrollY });
-  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
-  window.scrollTo(0, 0);
+  const swap = () => {
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
+    window.scrollTo(0, y);
+    document.body.style.setProperty('--sy', y);
+  };
+  if (!document.startViewTransition || calm() || document.hidden || !current || current.id === id) { swap(); return; }
+  // link pairs an element on this screen with one on the next, so the first grows into the second.
+  const name = (els, on) => els.forEach(([el, n]) => { if (el) el.style.viewTransitionName = on ? n : ''; });
+  const pairs = link ? link() : { from: [], to: [] };
+  document.documentElement.dataset.nav = nav;
+  name(pairs.from, true);
+  const vt = document.startViewTransition(() => { name(pairs.from, false); swap(); name(pairs.to, true); });
+  vt.finished.finally(() => name(pairs.to, false));
 }
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => {
   const prev = pageStack.pop() || { id: 'panel-status', y: 0 };
-  showPanel(prev.id, { back: true });
-  window.scrollTo(0, prev.y);
+  showPanel(prev.id, { back: true, y: prev.y });
 }));
 
 // ============================================================
@@ -1633,6 +1840,8 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 function showSessionDetail(s) {
   if (!s) return;
+  selectedId = s.id;
+  document.querySelectorAll('.ses').forEach(r => r.classList.toggle('on', Number(r.dataset.id) === s.id));
   detailSession = s;
   detailEditing = needsRate(s) && isAdmin();
   detailPlace = placeOf(s);
@@ -1646,7 +1855,7 @@ function showSessionDetail(s) {
   const row = (k, v) => v == null ? '' : `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
   document.getElementById('session-detail-content').innerHTML = `
     <div class="page-hero"><div class="k">This charge ${s.ended_at ? 'cost' : 'is still going'}</div><h1 class="big" id="detail-cost">${s.ended_at ? fmtMoney(s.cost) : '&ndash;'}</h1></div>
-    <div class="curve ${placeClass(s) || 'is-home'}" id="detail-curve"></div>
+    <div class="curve ${placeClass(s) || 'is-home'}" id="detail-curve"><span class="sk"></span></div>
     <div class="stack">
       <div class="st-panel" id="detail-rate" ${s.ended_at ? '' : 'hidden'}></div>
       <div class="st-panel rows">
@@ -1662,7 +1871,11 @@ function showSessionDetail(s) {
       </div>
     </div>`;
   renderRatePanel();
-  showPanel('panel-session-detail');
+  showPanel('panel-session-detail', { link: () => {
+    const row = document.querySelector(`.panel.active .ses[data-id="${s.id}"]`), dot = document.querySelector(`.panel.active :is(.bar, .days button)[data-id="${s.id}"]`);
+    const seen = dot && dot.getBoundingClientRect().bottom > 0;
+    return { from: [[row?.querySelector('.end b'), 'cost'], [seen ? dot.querySelector('i') || dot : null, 'power']], to: [[document.getElementById('detail-cost'), 'cost'], [seen ? document.getElementById('detail-curve') : null, 'power']] };
+  } });
   loadDetailCurve(s);
   loadDetailLocation(s);
 }
@@ -1824,7 +2037,8 @@ function maybeShowReceipt() {
 // ---- Sharing: draws a card, then hands it to the phone's share sheet (or downloads it).
 async function shareCard({ sky, label, big, lines, file }) {
   const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-  const [bg, car] = await Promise.all([load(`scene/${sky}.webp`), load('scene/car.webp'), document.fonts?.ready]);
+  const side = sky === 'day' ? 'day' : 'night';
+  const [bg, car, wheel] = await Promise.all([load(`scene/${sky}.webp`), load(`scene/car-${side}.webp`), load(`scene/wheel-${side}.webp`), document.fonts?.ready]);
   const c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1350, x = c.getContext('2d');
   const day = sky === 'day', ink = day ? '#10171D' : '#F4F6F7', sub = day ? '#3E4A54' : '#B0B9C0', f = (w, s) => `${w} ${s}px "Instrument Sans", -apple-system, sans-serif`;
   x.fillStyle = day ? '#E2E7EC' : '#0B0D11'; x.fillRect(0, 0, W, H);
@@ -1832,13 +2046,19 @@ async function shareCard({ sky, label, big, lines, file }) {
   x.textAlign = 'center'; x.fillStyle = sub; x.font = f(500, 44); x.fillText(label, W / 2, 190);
   let size = 260; do { x.font = f(600, size); size -= 8; } while (x.measureText(big).width > W - 140);
   x.fillStyle = ink; x.fillText(big, W / 2, 470);
-  x.drawImage(car, 25, 700 - 0, 1030, 1030 * car.height / car.width);
+  const cw = 1030, ch = cw * car.height / car.width, cx = 25, cy = 1078 - ch, d = cw * .1191;
+  const drawCar = () => { x.drawImage(car, cx, cy, cw, ch); [.1281, .7421].forEach(l => x.drawImage(wheel, cx + cw * l, cy + ch * .606, d, d)); };
+  x.save(); x.globalAlpha = .22; x.filter = 'blur(6px)'; x.translate(0, 2 * (cy + ch) - 18); x.scale(1, -1); drawCar(); x.restore();
+  drawCar();
   lines.forEach(([k, v], i) => {
     const y = 1175 + i * 62;
     x.textAlign = 'left'; x.fillStyle = sub; x.font = f(400, 38); x.fillText(k, 90, y);
     x.textAlign = 'right'; x.fillStyle = ink; x.font = f(600, 38); x.fillText(v, W - 90, y);
   });
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return deliverImage(blob, file);
+}
+async function deliverImage(blob, file) {
   const img = new File([blob], file, { type: 'image/png' });
   if (navigator.canShare?.({ files: [img] })) {
     try { await navigator.share({ files: [img] }); } catch (err) { if (err.name !== 'AbortError') throw err; }
@@ -1864,7 +2084,8 @@ async function openMonth(date) {
   if (!allSessions.length) await loadHistory();
   monthView = startOfMonth(date);
   renderMonth();
-  if (!document.getElementById('panel-month').classList.contains('active')) showPanel('panel-month');
+  if (!document.getElementById('panel-month').classList.contains('active')) showPanel('panel-month', { link: () => ({
+    from: [[document.querySelector('.panel.active #tile-2, .panel.active #hist-spent'), 'hero']], to: [[document.getElementById('month-big'), 'hero']] }) });
 }
 function renderMonth() {
   const { start, end } = monthRange(monthView), now = new Date(), upTo = end < now ? end : now, current = end > now;
@@ -2026,7 +2247,7 @@ document.getElementById('add-charger-btn').addEventListener('click', async () =>
 
 async function deleteCharger(idx) {
   const c = chargersCache[idx];
-  if (!confirm(`Remove "${c.name}"?`)) return;
+  if (!await ask(`Remove ${c.name}?`, 'Past charges keep their record of it.', 'Remove')) return;
   const r = await fn('edit-chargers', { action: 'delete', id: c.id });
   if (!r.ok) { toast('Could not remove charger.'); return; }
   chargersCache.splice(idx, 1);
@@ -2058,7 +2279,7 @@ document.getElementById('add-rate-window-btn').addEventListener('click', async (
 
 async function deleteRateWindow(idx) {
   const w = rateWindowsCache[idx];
-  if (!confirm(`Remove the ${w.start_hour}:00\u2013${w.end_hour}:00 window?`)) return;
+  if (!await ask('Remove this rate?', `Charging from ${w.start_hour}:00 to ${w.end_hour}:00 goes back to the home rate.`, 'Remove')) return;
   const r = await fn('edit-rate-windows', { action: 'delete', id: w.id });
   if (!r.ok) { toast('Could not remove window.'); return; }
   rateWindowsCache.splice(idx, 1);

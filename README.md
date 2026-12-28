@@ -23,7 +23,9 @@ added, and cost.
 ## Dashboard
 
 `dashboard/index.html` is the whole app (Status, History, one charge, month in
-review, receipt, Settings). `dashboard/scene/` holds the car and the five skies.
+review, receipt, Settings). `dashboard/scene/` holds the car (day and night paint, spokes
+separate so they can turn), the rain drops and five skies that share one
+skyline, so any two can cross-fade.
 
 - The sky follows Sydney's sunrise and sunset, plus rain from Open-Meteo. Add
   `?sky=day` (or `dawn`, `dusk`, `night`, `rain`) to preview one.
