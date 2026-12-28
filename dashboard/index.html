@@ -189,6 +189,14 @@
   body[data-sky="day"] .days button{ color: #FFFFFF; }
   .days .later{ opacity: .6; }
 
+  /* Distance and savings */
+  .segment.three{ grid-template-columns: repeat(3, 1fr); margin-top: 0; }
+  .st-tile.wide{ grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .st-tile.wide > :last-child:not(:first-child){ text-align: right; }
+  .saved{ color: var(--home-text); }
+  #drive-list .ses{ min-height: 56px; }
+  #drive-list .end b{ font-variant-numeric: tabular-nums; }
+
   /* Receipt */
   .receipt{ position: fixed; inset: 0; z-index: 150; overflow-y: auto; background: #0B0D11; color: #F4F6F7; }
   .receipt .in{ position: relative; max-width: 480px; min-height: 100%; margin: 0 auto; overflow: hidden; display: flex; flex-direction: column; padding: max(24px, calc(env(safe-area-inset-top) + 8px)) 24px calc(24px + env(safe-area-inset-bottom)); }
@@ -511,8 +519,9 @@
         </button>
       </div>
       <div class="st-tiles" id="st-tiles" hidden>
+        <button class="st-tile wide" data-open-drive id="tile-all" hidden></button>
         <button class="st-tile" data-open-month><span class="st-k" id="tile-month-k"></span><div class="st-num" id="tile-month"></div></button>
-        <button class="st-tile" data-open-month><span class="st-k" id="tile-2-k"></span><div class="st-num" id="tile-2"></div></button>
+        <button class="st-tile" data-open-drive="month"><span class="st-k" id="tile-2-k"></span><div class="st-num" id="tile-2"></div></button>
       </div>
     </div>
   </div>
@@ -536,6 +545,7 @@
       <div class="bars" id="bars"><span class="sk" style="height:62px"></span><span class="sk" style="height:150px"></span><span class="sk" style="height:84px"></span><span class="sk" style="height:40px"></span><span class="sk" style="height:74px"></span><span class="sk" style="height:96px"></span></div>
       <div class="bars-ends" id="bars-ends"></div>
       <div class="stack">
+        <button class="btn btn-secondary" data-open-drive>Distance and savings</button>
         <div class="st-panel" id="hist-split" hidden></div>
         <div id="sessions-list"><span class="sk" style="height:44px;margin:10px 0;border-radius:18px"></span><span class="sk" style="height:44px;margin:10px 0;border-radius:18px"></span><span class="sk" style="height:44px;margin:10px 0;border-radius:18px"></span><span class="sk" style="height:44px;margin:10px 0;border-radius:18px"></span></div>
       </div>
@@ -574,6 +584,30 @@
       </div>
     </div>
     <div class="st-body" id="month-body"></div>
+  </div>
+
+  <!-- ============ DISTANCE AND SAVINGS ============ -->
+  <div class="panel" id="panel-drive">
+    <div class="page">
+      <div class="page-sky" aria-hidden="true"></div>
+      <div class="page-head sub">
+        <button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <b>Distance and savings</b>
+      </div>
+      <div class="page-hero">
+        <div class="k" id="drive-since">Driven all time</div>
+        <h1 class="big" id="drive-total"><span class="sk" style="width:210px;height:62px;margin:9px 0;border-radius:18px"></span></h1>
+      </div>
+      <div class="stack">
+        <div class="st-panel" id="drive-versus" hidden></div>
+        <div class="segment three" id="drive-by"><button data-by="week">Weeks</button><button data-by="month">Months</button><button data-by="year">Years</button></div>
+      </div>
+      <div class="hist-stats" id="drive-stats" style="margin-top:20px"></div>
+      <div class="bars" id="drive-bars"></div>
+      <div class="bars-ends" id="drive-ends"></div>
+      <div id="drive-list" style="margin-top:20px"></div>
+      <div class="note" id="drive-note"></div>
+    </div>
   </div>
 
   <!-- ============ SETTINGS ============ -->
@@ -1030,6 +1064,9 @@ async function boot() {
 // STATUS
 // ============================================================
 let statusTimer = null;
+let totals = [];             // every closed charge, just the columns the totals need
+let odoFirst = null, odoNow = null, driveBy = 'month', driveKey = null;
+const odoAt = new Map(), odoAsked = new Set();
 let recentCharges = [];      // closed sessions, newest first -- feeds the estimates and tiles
 let recentLoadedAt = 0;
 let wasCharging = null;      // null until the first render, so opening the app mid-charge doesn't replay the plug-in moment
@@ -1049,7 +1086,8 @@ async function loadStatus() {
     // Closed charges only change when one ends, so don't re-pull them every 30s.
     const justEnded = wasCharging && !(snap && snap.is_charging);
     lastSettings = settings;
-    if (justEnded || Date.now() - recentLoadedAt > 5 * 60000) { await loadRecentCharges(); maybeShowReceipt(); }
+    if (snap && Number(snap.odometer_km) > 0) odoNow = Number(snap.odometer_km);
+    if (justEnded || Date.now() - recentLoadedAt > 5 * 60000) { await Promise.all([loadRecentCharges(), loadTotals()]); maybeShowReceipt(); }
     await renderStatus(snap, settings, open);
   } catch (err) {
     console.error('status load failed', err);
@@ -1364,9 +1402,14 @@ function renderTiles(charging) {
   const sum = computeSummary(recentCharges, month.start, month.end);
   document.getElementById('tile-month-k').textContent = new Date().toLocaleDateString(undefined, { month: 'long' });
   document.getElementById('tile-month').textContent = fmtMoney(sum.totalSpent);
-  const petrol = petrolCost(sum.totalKm), saved = petrol != null ? petrol - sum.totalSpent : null;
-  document.getElementById('tile-2-k').textContent = saved > 0 ? 'Saved vs petrol' : 'Per 100 km';
-  document.getElementById('tile-2').textContent = saved > 0 ? fmtMoney(saved) : sum.costPerKm == null ? '–' : fmtMoney(sum.costPerKm * 100);
+  const km = odoKm(month.start, new Date()) ?? sum.totalKm;
+  document.getElementById('tile-2-k').textContent = 'Driven this month';
+  document.getElementById('tile-2').innerHTML = `${whole(km)}<small>km</small>`;
+  const all = driveFacts(null, null), wide = document.getElementById('tile-all');
+  wide.hidden = all == null;
+  wide.style.display = all == null ? 'none' : '';
+  if (all) wide.innerHTML = `<div><div class="st-k">Driven all time</div><div class="st-num">${whole(all.km)}<small>km</small></div></div>`
+    + (all.saved > 0 ? `<div><div class="st-k">Saved vs petrol</div><div class="st-num saved">${dollars(all.saved)}</div></div>` : '');
 }
 document.querySelectorAll('[data-open-month]').forEach(t => t.addEventListener('click', () => openMonth(new Date())));
 document.getElementById('st-detail').addEventListener('click', e => {
@@ -1589,7 +1632,7 @@ function computeSummary(sessions, rangeStart, rangeEnd) {
 
 async function loadHistory() {
   try {
-    allSessions = await sb('charging_sessions_public?select=*&order=started_at.desc&limit=500');
+    allSessions = await sb('charging_sessions_public?select=*&order=started_at.desc&limit=1000');
     if (!selectedRange) selectedRange = computePreset('this-month');
     applyRange();
   } catch (err) {
@@ -1613,6 +1656,9 @@ function applyRange() {
   rangeSessions = allSessions.filter(s => sessionOverlapFraction(s, start, rangeEnd) > 0)
     .sort((a, b) => new Date(b.started_at) - new Date(a.started_at));
   const sum = computeSummary(rangeSessions, start, rangeEnd);
+  const odo = odoKm(start, rangeEnd);
+  if (odo != null) sum.totalKm = odo;
+  else if (!odoAsked.has(label + +start)) { odoAsked.add(label + +start); loadOdo([start, rangeEnd]).then(applyRange); }
   if (!rangeSessions.some(s => s.id === selectedId)) selectedId = rangeSessions[0]?.id ?? null;
 
   document.getElementById('range-btn-label').textContent = label;
@@ -2078,11 +2124,128 @@ document.getElementById('receipt-share').addEventListener('click', () => {
 // ============================================================
 // MONTH IN REVIEW
 // ============================================================
+// ---- Distance and savings ----
+// Distance comes from the car's odometer: the last reading at or before each
+// boundary, one from the next. Nothing driven between two readings is lost,
+// and only one row per boundary is fetched. The car sometimes reports 0, so
+// those readings are skipped. Past readings can't change, so they're kept.
+const whole = (n) => Math.round(n).toLocaleString(), dollars = (n) => `$${whole(n)}`, money = (n) => n >= 1000 ? dollars(n) : fmtMoney(n);
+function totalsNow() { return totals.filter(s => s.ended_at); }
+async function loadTotals() {
+  try {
+    const month = startOfMonth(new Date());
+    [totals] = await Promise.all([
+      sb('charging_sessions_public?ended_at=not.is.null&select=id,started_at,ended_at,cost,energy_added_kwh,km_since_last_charge&order=started_at.desc&limit=1000'),
+      loadOdo([month]),
+    ]);
+  } catch (err) { console.error('totals load failed', err); }
+}
+async function loadOdo(dates) {
+  const read = async (q) => { const [row] = await sb(`vehicle_snapshots_public?select=recorded_at,odometer_km&odometer_km=gt.0&${q}&limit=1`); return row && Number(row.odometer_km) > 0 ? row : null; };
+  try {
+    if (!odoFirst) {
+      const row = await read('order=recorded_at.asc');
+      if (!row) return;
+      odoFirst = { at: new Date(row.recorded_at), km: Number(row.odometer_km) };
+    }
+    if (odoNow == null) { const row = await read('order=recorded_at.desc'); if (row) odoNow = Number(row.odometer_km); }
+    await Promise.all(dates.filter(d => d > odoFirst.at && Date.now() - d > 60000 && !odoAt.has(+d)).map(async d => {
+      const row = await read(`recorded_at=lte.${d.toISOString()}&order=recorded_at.desc`);
+      if (row) odoAt.set(+d, Number(row.odometer_km));
+    }));
+  } catch (err) { console.error('odometer load failed', err); }
+}
+// Kilometres between two moments, or null if the readings aren't loaded.
+function odoKm(start, end) {
+  if (!odoFirst || odoNow == null) return null;
+  const at = (d) => d <= odoFirst.at ? odoFirst.km : Date.now() - d <= 60000 ? odoNow : odoAt.get(+d);
+  const a = at(start), b = at(end);
+  return a == null || b == null ? null : Math.max(0, b - a);
+}
+// Everything for one stretch of time; no dates means since tracking began.
+function driveFacts(start, end) {
+  const from = start || new Date(0), to = end && end < new Date() ? end : new Date(), km = odoKm(from, to);
+  if (km == null) return null;
+  const paid = computeSummary(totalsNow(), from, to).totalSpent, petrol = petrolCost(km);
+  return { km, paid, petrol, saved: petrol == null ? null : petrol - paid };
+}
+function drivePeriods(by) {
+  const now = new Date(), list = [], most = by === 'week' ? 26 : 24;
+  let start = by === 'week' ? startOfWeek(now) : by === 'month' ? startOfMonth(now) : startOfYear(now);
+  const current = +start;
+  while (list.length < most) {
+    const end = new Date(start), prev = new Date(start);
+    if (by === 'week') { end.setDate(end.getDate() + 7); prev.setDate(prev.getDate() - 7); }
+    else if (by === 'month') { end.setMonth(end.getMonth() + 1); prev.setMonth(prev.getMonth() - 1); }
+    else { end.setFullYear(end.getFullYear() + 1); prev.setFullYear(prev.getFullYear() - 1); }
+    const last = new Date(end - 1), day = (d, o) => d.toLocaleDateString(undefined, o), dm = { day: 'numeric', month: 'short' };
+    const name = by === 'year' ? String(start.getFullYear())
+      : by === 'month' ? day(start, { month: 'long', year: start.getFullYear() === now.getFullYear() ? undefined : 'numeric' })
+      : `${start.getMonth() === last.getMonth() ? start.getDate() : day(start, dm)} to ${day(last, dm)}`;
+    list.push({ key: +start, start, end, name, short: by === 'week' ? day(start, dm) : by === 'month' ? day(start, { month: 'short' }) : name, current: +start === current });
+    if (start <= odoFirst.at) break;
+    start = prev;
+  }
+  return list;
+}
+async function openDrive(by) {
+  if (by) driveBy = by;
+  driveKey = null;
+  if (odoFirst) renderDrive();
+  if (!document.getElementById('panel-drive').classList.contains('active')) showPanel('panel-drive', { link: () => ({
+    from: [[document.querySelector('.panel.active #tile-all:not([hidden]) .st-num'), 'hero']], to: [[document.getElementById('drive-total'), 'hero']] }) });
+  if (!totals.length) await loadTotals();
+  await loadDrive();
+}
+async function loadDrive() {
+  const by = driveBy;
+  await loadOdo([]);
+  if (odoFirst) await loadOdo(drivePeriods(by).flatMap(p => [p.start, p.end]));
+  if (by === driveBy) renderDrive(true);
+}
+function renderDrive(loaded = false) {
+  const all = driveFacts(null, null), get = (id) => document.getElementById(id);
+  document.querySelectorAll('#drive-by button').forEach(b => { b.classList.toggle('on', b.dataset.by === driveBy); b.setAttribute('aria-pressed', b.dataset.by === driveBy); });
+  if (!all) {
+    if (loaded) { get('drive-total').textContent = '–'; get('drive-list').innerHTML = '<div class="empty-state">Could not load your distance. Check your connection, then open this again.</div>'; }
+    return;
+  }
+  const since = odoFirst.at.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  get('drive-since').textContent = `Driven since ${since}`;
+  get('drive-total').innerHTML = `${whole(all.km)}<small style="font-size:.36em;letter-spacing:0;font-weight:400;margin-left:.2em">km</small>`;
+  const vs = get('drive-versus');
+  vs.hidden = !(all.saved > 0);
+  if (all.saved > 0) vs.innerHTML = `<div class="st-k">Saved vs petrol</div><div class="st-v saved" style="margin-top:4px">${dollars(all.saved)}</div>
+    <div class="versus" style="margin-top:16px"><i style="width:${Math.max(3, all.paid / all.petrol * 100).toFixed(1)}%"></i></div>
+    <div class="st-split" style="margin-top:10px;font-weight:500"><span>You paid ${dollars(all.paid)}</span><span style="color:var(--sub)">Petrol ${dollars(all.petrol)}</span></div>`;
+
+  const list = drivePeriods(driveBy).map(p => ({ ...p, f: driveFacts(p.start, p.end) }));
+  if (list.some(p => !p.f)) return; // readings still on their way
+  const on = list.find(p => p.key === driveKey) || list[0], top = Math.max(...list.map(p => p.f.km), 1), few = list.length <= 6;
+  driveKey = on.key;
+  const label = (p) => p.current ? `This ${driveBy}` : p.name;
+  get('drive-stats').innerHTML = statBlock(label(on), whole(on.f.km), 'km') + statBlock('Charging', money(on.f.paid))
+    + (on.f.petrol == null ? '' : statBlock(on.f.saved >= 0 ? 'Saved' : 'Petrol', money(on.f.saved >= 0 ? on.f.saved : on.f.petrol)));
+  const bars = list.slice().reverse();
+  get('drive-bars').classList.toggle('many', bars.length > 10);
+  get('drive-bars').innerHTML = bars.map(p => `<button class="bar is-home ${p === on ? 'on' : ''}" data-key="${p.key}" aria-label="${label(p)}, ${whole(p.f.km)} km">${few ? `<span>${whole(p.f.km)}</span>` : ''}<i style="height:${Math.max(4, Math.round(p.f.km / top * 156))}px"></i></button>`).join('');
+  get('drive-ends').innerHTML = bars.length > 1 ? `<span>${bars[0].short}</span><span>${bars[bars.length - 1].short}</span>` : `<span>${bars[0].short}</span>`;
+  get('drive-list').innerHTML = list.map(p => `<button class="ses ${p === on ? 'on' : ''}" data-key="${p.key}"><span class="mid"><b>${label(p)}</b><span class="st-k">${money(p.f.paid)} charging</span></span>
+    <span class="end"><b>${whole(p.f.km)} km</b>${p.f.saved > 0 ? `<span class="st-k saved">${money(p.f.saved)} saved</span>` : ''}</span></button>`).join('');
+  get('drive-note').textContent = `The odometer read ${whole(odoFirst.km)} km when tracking began and ${whole(odoNow)} km now.`
+    + (all.petrol == null ? '' : ` Petrol is worked out at ${Number(lastSettings.petrol_l_per_100km)} L/100 km and ${fmtMoney(lastSettings.petrol_price_per_l)}/L, which you can change in Settings.`)
+    + (driveBy === 'week' ? ' Charging counts in the week you charged, so one week can look dearer than the next.' : '');
+}
+document.querySelectorAll('[data-open-drive]').forEach(b => b.addEventListener('click', () => openDrive(b.dataset.openDrive)));
+document.getElementById('drive-by').addEventListener('click', e => { const b = e.target.closest('[data-by]'); if (b) { driveBy = b.dataset.by; driveKey = null; renderDrive(); loadDrive(); } });
+['drive-bars', 'drive-list'].forEach(id => document.getElementById(id).addEventListener('click', e => { const b = e.target.closest('[data-key]'); if (b) { driveKey = Number(b.dataset.key); renderDrive(); } }));
+
 let monthView = null, monthFacts = null;
 
 async function openMonth(date) {
   if (!allSessions.length) await loadHistory();
   monthView = startOfMonth(date);
+  await loadOdo([monthView, monthRange(monthView).end]);
   renderMonth();
   if (!document.getElementById('panel-month').classList.contains('active')) showPanel('panel-month', { link: () => ({
     from: [[document.querySelector('.panel.active #tile-2, .panel.active #hist-spent'), 'hero']], to: [[document.getElementById('month-big'), 'hero']] }) });
@@ -2090,7 +2253,9 @@ async function openMonth(date) {
 function renderMonth() {
   const { start, end } = monthRange(monthView), now = new Date(), upTo = end < now ? end : now, current = end > now;
   const list = allSessions.filter(s => s.ended_at && sessionOverlapFraction(s, start, upTo) > 0);
-  const sum = computeSummary(list, start, upTo), petrol = petrolCost(sum.totalKm), saved = petrol != null ? petrol - sum.totalSpent : null;
+  const sum = computeSummary(list, start, upTo);
+  sum.totalKm = odoKm(start, upTo) ?? sum.totalKm;
+  const petrol = petrolCost(sum.totalKm), saved = petrol != null ? petrol - sum.totalSpent : null;
   const showSaved = saved != null && saved > 0;
   const name = start.toLocaleDateString(undefined, { month: 'long', year: start.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
   monthFacts = { name, sum, petrol, saved, showSaved };

@@ -31,8 +31,12 @@ skyline, so any two can cross-fade.
   `?sky=day` (or `dawn`, `dusk`, `night`, `rain`) to preview one.
 - Dragging the limit on Status saves `auto_stop_at_pct` once confirmed, always
   with a lower `restart_at_pct` so the car can't cycle on and off.
-- Petrol comparisons stay hidden until `supabase/petrol_in_settings_view.sql`
-  has been run.
+- **Distance and savings** (from Status or History) shows kilometres, charging
+  cost and petrol saved for all time and per week, month or year. Distance is
+  the difference between odometer readings at each boundary, skipping the 0s the
+  car sometimes reports. It starts when tracking began.
+- Petrol comparisons need `supabase/petrol_in_settings_view.sql` to have been
+  run, and use the price and L/100 km set in Settings.
 
 ## Setup
 
