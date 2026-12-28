@@ -520,9 +520,9 @@
         </button>
       </div>
       <div class="st-tiles" id="st-tiles" hidden>
-        <button class="st-tile wide" data-open-drive id="tile-all" hidden></button>
         <button class="st-tile" data-open-month><span class="st-k" id="tile-month-k"></span><div class="st-num" id="tile-month"></div></button>
         <button class="st-tile" data-open-drive="month"><span class="st-k" id="tile-2-k"></span><div class="st-num" id="tile-2"></div></button>
+        <button class="st-tile wide" data-open-drive id="tile-all" hidden></button>
       </div>
     </div>
   </div>
@@ -1401,7 +1401,7 @@ function renderTiles(charging) {
   if (tiles.hidden) return;
   const month = computePreset('this-month');
   const sum = computeSummary(recentCharges, month.start, month.end);
-  document.getElementById('tile-month-k').textContent = new Date().toLocaleDateString(undefined, { month: 'long' });
+  document.getElementById('tile-month-k').textContent = `Paid in ${new Date().toLocaleDateString(undefined, { month: 'long' })}`;
   document.getElementById('tile-month').textContent = fmtMoney(sum.totalSpent);
   const km = odoKm(month.start, new Date()) ?? sum.totalKm;
   document.getElementById('tile-2-k').textContent = 'Driven this month';
@@ -2292,8 +2292,8 @@ function renderMonth() {
   const name = start.toLocaleDateString(undefined, { month: 'long', year: start.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
   monthFacts = { name, sum, petrol, saved, showSaved };
   document.getElementById('month-name').textContent = name;
-  document.getElementById('month-label').textContent = (showSaved ? `Saved vs a ${car().name}` : 'Spent on charging') + (current ? ' so far' : '');
-  const hero = fmtMoney(showSaved ? saved : sum.totalSpent);
+  document.getElementById('month-label').textContent = 'Paid for charging' + (current ? ' so far' : '');
+  const hero = fmtMoney(sum.totalSpent);
   document.getElementById('month-hero').textContent = hero;
   document.getElementById('month-big').classList.toggle('long', hero.length > 6);
   document.getElementById('month-next').disabled = current;
@@ -2327,15 +2327,15 @@ function renderMonth() {
     <div class="st-tiles">
       ${tile('Total distance', `${whole(sum.totalKm)}<small>km</small>`, before)}
       ${tile('Per day', `${whole(sum.totalKm / days_)}<small>km</small>`, 'on average')}
-      ${tile('Paid for charging', fmtMoney(sum.totalSpent), `${list.length} charge${list.length === 1 ? '' : 's'}`)}
+      ${tile(saved < 0 ? 'Cost more by' : 'Saved', saved == null ? null : fmtMoney(Math.abs(saved)), `vs a ${car().name}`)}
       ${tile('Energy added', `${whole(sum.totalKwh)}<small>kWh</small>`, list.length ? `${whole(sum.totalKwh / list.length)} kWh a charge` : 'no charges yet')}
       ${tile('Time charging', hours > 0 ? `${whole(hours)}<small>h</small>` : null, `${(hours / list.length).toFixed(1)} h a charge`)}
       ${tile('Petrol not burned', petrol == null ? null : `${whole(sum.totalKm / 100 * car().use())}<small>L</small>`, `vs a ${car().name}`)}
     </div>
-    ${petrol != null ? `<div class="st-panel">${versusHtml({ km: sum.totalKm, paid: sum.totalSpent, petrol, saved }, fmtMoney)}</div>` : ''}
     <div class="st-panel"><div style="font-weight:500">${list.length} charge${list.length === 1 ? '' : 's'}, ${Math.round(sum.totalKwh)} kWh</div>
       <div class="days">${grid}</div>
       <div class="legend"><span><i class="dot home"></i>Home</span><span><i class="dot public"></i>Public</span></div></div>
+    ${petrol != null ? `<div class="st-panel">${versusHtml({ km: sum.totalKm, paid: sum.totalSpent, petrol, saved }, fmtMoney)}</div>` : ''}
     <div class="st-tiles">
       ${tile('Cheapest charge', cheapest && fmtMoney(cheapest.cost), cheapest && `${fmtDate(cheapest.started_at)}, ${fmtPct(cheapest.start_pct)} to ${fmtPct(cheapest.end_pct)}`)}
       ${tile('Charged at home', homeShare == null ? null : `${homeShare}%`, 'of all energy')}
@@ -2351,9 +2351,9 @@ document.getElementById('month-share').addEventListener('click', () => {
   const m = monthFacts;
   if (!m) return;
   const lines = [['Driven', `${Math.round(m.sum.totalKm).toLocaleString()} km`]];
-  if (m.showSaved) lines.push(['Paid for charging', fmtMoney(m.sum.totalSpent)], [`Same drive in a ${car().name}`, fmtMoney(m.petrol)]);
-  else lines.push(['Added', `${Math.round(m.sum.totalKwh)} kWh`]);
-  shareCard({ sky: currentSky === 'rain' ? 'dusk' : currentSky, label: `${m.name}, ${m.showSaved ? `saved vs a ${car().name}` : 'spent on charging'}`, big: fmtMoney(m.showSaved ? m.saved : m.sum.totalSpent), lines, file: 'atto3-month.png' }).catch(err => { console.error(err); toast('Could not make the image.'); });
+  lines.push(['Added', `${Math.round(m.sum.totalKwh)} kWh`]);
+  if (m.showSaved) lines.push([`Saved vs a ${car().name}`, fmtMoney(m.saved)]);
+  shareCard({ sky: currentSky === 'rain' ? 'dusk' : currentSky, label: `${m.name}, paid for charging`, big: fmtMoney(m.sum.totalSpent), lines, file: 'atto3-month.png' }).catch(err => { console.error(err); toast('Could not make the image.'); });
 });
 
 // ============================================================
