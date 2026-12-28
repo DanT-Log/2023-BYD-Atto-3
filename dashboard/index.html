@@ -194,6 +194,7 @@
   .st-tile.wide{ grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .st-tile.wide > :last-child:not(:first-child){ text-align: right; }
   .saved{ color: var(--home-text); }
+  .versus-now{ margin-top: 16px; }
   #drive-list .ses{ min-height: 56px; }
   #drive-list .end b{ font-variant-numeric: tabular-nums; }
 
@@ -665,7 +666,7 @@
         <h3>Petrol comparison</h3>
         <div class="card">
           <div class="settings-row"><label for="s-petrol-price">Petrol price ($/L)</label><input type="number" step="0.01" min="0" id="s-petrol-price"></div>
-          <div class="settings-row"><label for="s-petrol-use">Petrol use (L/100 km)</label><input type="number" step="0.1" min="0" id="s-petrol-use"></div>
+          <div class="settings-row"><label for="s-petrol-use">Cupra petrol use (L/100 km)</label><input type="number" step="0.1" min="0" id="s-petrol-use"></div>
         </div>
       </div>
 
@@ -1409,7 +1410,7 @@ function renderTiles(charging) {
   wide.hidden = all == null;
   wide.style.display = all == null ? 'none' : '';
   if (all) wide.innerHTML = `<div><div class="st-k">Driven all time</div><div class="st-num">${whole(all.km)}<small>km</small></div></div>`
-    + (all.saved > 0 ? `<div><div class="st-k">Saved vs petrol</div><div class="st-num saved">${dollars(all.saved)}</div></div>` : '');
+    + (all.saved > 0 ? `<div><div class="st-k">Saved vs ${car().name}</div><div class="st-num saved">${dollars(all.saved)}</div></div>` : '');
 }
 document.querySelectorAll('[data-open-month]').forEach(t => t.addEventListener('click', () => openMonth(new Date())));
 document.getElementById('st-detail').addEventListener('click', e => {
@@ -2012,10 +2013,43 @@ document.getElementById('detail-receipt').addEventListener('click', () => showRe
 // ============================================================
 // Null whenever a petrol figure isn't available, and every caller leaves
 // the comparison out rather than showing a made-up one.
+// What the savings are measured against. Petrol and hybrid are averages of the
+// medium SUVs in the AAA's Real-World Testing Program (on Australian roads, not
+// the lab sticker): X-Trail 7.3, RAV4 6.8, Outlander 7.9; and RAV4 Hybrid 4.8,
+// Forester Hybrid 5.5, MG HS Hybrid+ 5.7, Haval H6 Hybrid 6.2. Checked Dec 2026.
+const CARS = {
+  petrol: { tab: 'Petrol', name: 'petrol car', use: () => 7.3 },
+  hybrid: { tab: 'Hybrid', name: 'hybrid', use: () => 5.5 },
+  old: { tab: 'Cupra', name: 'Cupra', use: () => Number(lastSettings.petrol_l_per_100km) },
+};
+let carKey = 'petrol';
+try { const kept = localStorage.getItem('atto3_compare'); if (CARS[kept]) carKey = kept; } catch (err) { /* private mode */ }
+const car = () => CARS[carKey].use() > 0 ? CARS[carKey] : CARS.petrol;
+const carRate = () => `${car().use()} L/100 km and ${fmtMoney(lastSettings.petrol_price_per_l)}/L`;
 function petrolCost(km) {
-  const price = Number(lastSettings.petrol_price_per_l), use = Number(lastSettings.petrol_l_per_100km);
-  return price > 0 && use > 0 && km > 0 ? km / 100 * use * price : null;
+  const price = Number(lastSettings.petrol_price_per_l);
+  return price > 0 && km > 0 ? km / 100 * car().use() * price : null;
 }
+// The car switch and what it works out to, shared by Distance and Month in review.
+function versusHtml(f, show) {
+  const tabs = Object.entries(CARS).filter(([, c]) => c.use() > 0), more = f.saved < 0;
+  return `<div class="st-k">Compared with a</div>
+    <div class="segment three" style="margin-top:8px;grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k, c]) => `<button data-car="${k}" class="${c === car() ? 'on' : ''}" aria-pressed="${c === car()}">${c.tab}</button>`).join('')}</div>
+    <div class="versus-now"><div class="st-k">${more ? 'Cost more than a' : 'Saved vs a'} ${car().name}</div><div class="st-v ${more ? '' : 'saved'}" style="margin-top:4px">${show(Math.abs(f.saved))}</div></div>
+    <div class="versus" style="margin-top:16px"><i style="width:${Math.min(100, Math.max(3, f.paid / f.petrol * 100)).toFixed(1)}%"></i></div>
+    <div class="st-split" style="margin-top:10px;font-weight:500"><span>You paid ${show(f.paid)}</span><span style="color:var(--sub)">${car().tab} ${show(f.petrol)}</span></div>
+    <div class="st-note">${whole(f.km)} km at ${carRate()}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-car]');
+  if (!b) return;
+  carKey = b.dataset.car;
+  try { localStorage.setItem('atto3_compare', carKey); } catch (err) { /* private mode */ }
+  renderTiles(wasCharging);
+  if (odoFirst) renderDrive();
+  if (monthView) renderMonth();
+  document.querySelector(`.panel.active [data-car="${carKey}"]`)?.focus({ preventScroll: true });
+});
 // What this car really uses, over every recent charge and the driving between them.
 function realKwhPer100km() {
   const use = recentCharges.filter(s => s.km_since_last_charge != null && Number(s.energy_added_kwh) > 0);
@@ -2052,8 +2086,8 @@ function showReceipt(s) {
     </div>${showPetrol ? `<div class="tear"></div><div class="t2">
       <div style="font-weight:600">${fmtMoney(f.saved)} cheaper than petrol</div>
       <div class="cmp"><span>Atto 3</span><i style="${w(f.cost)};background:#12A877"></i><b>${fmtMoney(f.cost)}</b></div>
-      <div class="cmp"><span>Petrol</span><i style="${w(f.petrol)};background:#A9B3BB"></i><b>${fmtMoney(f.petrol)}</b></div>
-      <div class="k" style="margin-top:10px;font-size:13px;line-height:18px">Same ${f.km} km at ${Number(lastSettings.petrol_l_per_100km)} L/100 km, ${fmtMoney(lastSettings.petrol_price_per_l)}/L</div>
+      <div class="cmp"><span>${car().tab}</span><i style="${w(f.petrol)};background:#A9B3BB"></i><b>${fmtMoney(f.petrol)}</b></div>
+      <div class="k" style="margin-top:10px;font-size:13px;line-height:18px">Same ${f.km} km at ${car().use()} L/100 km, ${fmtMoney(lastSettings.petrol_price_per_l)}/L</div>
     </div>` : ''}`;
   const box = document.getElementById('receipt');
   box.hidden = false;
@@ -2214,10 +2248,8 @@ function renderDrive(loaded = false) {
   get('drive-since').textContent = `Driven since ${since}`;
   get('drive-total').innerHTML = `${whole(all.km)}<small style="font-size:.36em;letter-spacing:0;font-weight:400;margin-left:.2em">km</small>`;
   const vs = get('drive-versus');
-  vs.hidden = !(all.saved > 0);
-  if (all.saved > 0) vs.innerHTML = `<div class="st-k">Saved vs petrol</div><div class="st-v saved" style="margin-top:4px">${dollars(all.saved)}</div>
-    <div class="versus" style="margin-top:16px"><i style="width:${Math.max(3, all.paid / all.petrol * 100).toFixed(1)}%"></i></div>
-    <div class="st-split" style="margin-top:10px;font-weight:500"><span>You paid ${dollars(all.paid)}</span><span style="color:var(--sub)">Petrol ${dollars(all.petrol)}</span></div>`;
+  vs.hidden = all.petrol == null;
+  if (all.petrol != null) vs.innerHTML = versusHtml(all, dollars);
 
   const list = drivePeriods(driveBy).map(p => ({ ...p, f: driveFacts(p.start, p.end) }));
   if (list.some(p => !p.f)) return; // readings still on their way
@@ -2225,15 +2257,15 @@ function renderDrive(loaded = false) {
   driveKey = on.key;
   const label = (p) => p.current ? `This ${driveBy}` : p.name;
   get('drive-stats').innerHTML = statBlock(label(on), whole(on.f.km), 'km') + statBlock('Charging', money(on.f.paid))
-    + (on.f.petrol == null ? '' : statBlock(on.f.saved >= 0 ? 'Saved' : 'Petrol', money(on.f.saved >= 0 ? on.f.saved : on.f.petrol)));
+    + (on.f.petrol == null ? '' : statBlock(on.f.saved >= 0 ? 'Saved' : car().tab, money(on.f.saved >= 0 ? on.f.saved : on.f.petrol)));
   const bars = list.slice().reverse();
   get('drive-bars').classList.toggle('many', bars.length > 10);
   get('drive-bars').innerHTML = bars.map(p => `<button class="bar is-home ${p === on ? 'on' : ''}" data-key="${p.key}" aria-label="${label(p)}, ${whole(p.f.km)} km">${few ? `<span>${whole(p.f.km)}</span>` : ''}<i style="height:${Math.max(4, Math.round(p.f.km / top * 156))}px"></i></button>`).join('');
   get('drive-ends').innerHTML = bars.length > 1 ? `<span>${bars[0].short}</span><span>${bars[bars.length - 1].short}</span>` : `<span>${bars[0].short}</span>`;
   get('drive-list').innerHTML = list.map(p => `<button class="ses ${p === on ? 'on' : ''}" data-key="${p.key}"><span class="mid"><b>${label(p)}</b><span class="st-k">${money(p.f.paid)} charging</span></span>
-    <span class="end"><b>${whole(p.f.km)} km</b>${p.f.saved > 0 ? `<span class="st-k saved">${money(p.f.saved)} saved</span>` : ''}</span></button>`).join('');
+    <span class="end"><b>${whole(p.f.km)} km</b>${p.f.saved > 0 ? `<span class="st-k saved">${money(p.f.saved)} saved</span>` : p.f.saved < 0 ? `<span class="st-k">${money(-p.f.saved)} more</span>` : ''}</span></button>`).join('');
   get('drive-note').textContent = `The odometer read ${whole(odoFirst.km)} km when tracking began and ${whole(odoNow)} km now.`
-    + (all.petrol == null ? '' : ` Petrol is worked out at ${Number(lastSettings.petrol_l_per_100km)} L/100 km and ${fmtMoney(lastSettings.petrol_price_per_l)}/L, which you can change in Settings.`)
+    + (all.petrol == null ? '' : ' Petrol and hybrid use what medium SUVs averaged in AAA road tests. The petrol price and your Cupra’s figure are in Settings.')
     + (driveBy === 'week' ? ' Charging counts in the week you charged, so one week can look dearer than the next.' : '');
 }
 document.querySelectorAll('[data-open-drive]').forEach(b => b.addEventListener('click', () => openDrive(b.dataset.openDrive)));
@@ -2245,7 +2277,7 @@ let monthView = null, monthFacts = null;
 async function openMonth(date) {
   if (!allSessions.length) await loadHistory();
   monthView = startOfMonth(date);
-  await loadOdo([monthView, monthRange(monthView).end]);
+  await loadOdo([startOfMonth(new Date(monthView.getFullYear(), monthView.getMonth() - 1, 1)), monthView, monthRange(monthView).end]);
   renderMonth();
   if (!document.getElementById('panel-month').classList.contains('active')) showPanel('panel-month', { link: () => ({
     from: [[document.querySelector('.panel.active #tile-2, .panel.active #hist-spent'), 'hero']], to: [[document.getElementById('month-big'), 'hero']] }) });
@@ -2260,7 +2292,7 @@ function renderMonth() {
   const name = start.toLocaleDateString(undefined, { month: 'long', year: start.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
   monthFacts = { name, sum, petrol, saved, showSaved };
   document.getElementById('month-name').textContent = name;
-  document.getElementById('month-label').textContent = (showSaved ? 'Saved against petrol' : 'Spent on charging') + (current ? ' so far' : '');
+  document.getElementById('month-label').textContent = (showSaved ? `Saved vs a ${car().name}` : 'Spent on charging') + (current ? ' so far' : '');
   const hero = fmtMoney(showSaved ? saved : sum.totalSpent);
   document.getElementById('month-hero').textContent = hero;
   document.getElementById('month-big').classList.toggle('long', hero.length > 6);
@@ -2268,7 +2300,7 @@ function renderMonth() {
   document.getElementById('month-next').style.opacity = current ? .3 : 1;
 
   const body = document.getElementById('month-body');
-  if (!list.length) { body.innerHTML = '<div class="st-panel empty-state">No charges this month.</div>'; return; }
+  if (!list.length && !sum.totalKm) { body.innerHTML = '<div class="st-panel empty-state">No charges this month.</div>'; return; }
 
   // Days: a charge sits on the day it started.
   const byDay = new Map();
@@ -2287,10 +2319,20 @@ function renderMonth() {
   const homeShare = kwh(known) ? Math.round(kwh(known.filter(s => s.location_type === 'home')) / kwh(known) * 100) : null;
   const tile = (k, v, note) => v == null ? '' : `<div class="st-tile"><div class="st-k">${k}</div><div class="st-num">${v}</div><div class="st-note" style="margin-top:4px">${note}</div></div>`;
 
+  const tracked = odoFirst && odoFirst.at > start ? odoFirst.at : start, days_ = Math.max(1, (upTo - tracked) / 864e5);
+  const hours = list.reduce((t, s) => t + (new Date(s.ended_at) - new Date(s.started_at)) / 36e5, 0);
+  const prev = monthRange(new Date(start.getFullYear(), start.getMonth() - 1, 1)), prevKm = odoFirst && odoFirst.at < start ? odoKm(prev.start, start) : null;
+  const before = prevKm != null ? `${whole(prevKm)} km in ${prev.start.toLocaleDateString(undefined, { month: 'short' })}` : odoFirst && odoFirst.at > start ? `since ${fmtDate(odoFirst.at)}` : 'by the odometer';
   body.innerHTML = `
-    ${showSaved ? `<div class="st-panel"><div class="st-split" style="font-weight:500"><span>You paid ${fmtMoney(sum.totalSpent)}</span><span style="color:var(--sub)">Petrol ${fmtMoney(petrol)}</span></div>
-      <div class="versus"><i style="width:${Math.max(3, sum.totalSpent / petrol * 100).toFixed(1)}%"></i></div>
-      <div class="st-note">${Math.round(sum.totalKm).toLocaleString()} km at ${Number(lastSettings.petrol_l_per_100km)} L/100 km and ${fmtMoney(lastSettings.petrol_price_per_l)}/L</div></div>` : ''}
+    <div class="st-tiles">
+      ${tile('Total distance', `${whole(sum.totalKm)}<small>km</small>`, before)}
+      ${tile('Per day', `${whole(sum.totalKm / days_)}<small>km</small>`, 'on average')}
+      ${tile('Paid for charging', fmtMoney(sum.totalSpent), `${list.length} charge${list.length === 1 ? '' : 's'}`)}
+      ${tile('Energy added', `${whole(sum.totalKwh)}<small>kWh</small>`, list.length ? `${whole(sum.totalKwh / list.length)} kWh a charge` : 'no charges yet')}
+      ${tile('Time charging', hours > 0 ? `${whole(hours)}<small>h</small>` : null, `${(hours / list.length).toFixed(1)} h a charge`)}
+      ${tile('Petrol not burned', petrol == null ? null : `${whole(sum.totalKm / 100 * car().use())}<small>L</small>`, `vs a ${car().name}`)}
+    </div>
+    ${petrol != null ? `<div class="st-panel">${versusHtml({ km: sum.totalKm, paid: sum.totalSpent, petrol, saved }, fmtMoney)}</div>` : ''}
     <div class="st-panel"><div style="font-weight:500">${list.length} charge${list.length === 1 ? '' : 's'}, ${Math.round(sum.totalKwh)} kWh</div>
       <div class="days">${grid}</div>
       <div class="legend"><span><i class="dot home"></i>Home</span><span><i class="dot public"></i>Public</span></div></div>
@@ -2298,7 +2340,7 @@ function renderMonth() {
       ${tile('Cheapest charge', cheapest && fmtMoney(cheapest.cost), cheapest && `${fmtDate(cheapest.started_at)}, ${fmtPct(cheapest.start_pct)} to ${fmtPct(cheapest.end_pct)}`)}
       ${tile('Charged at home', homeShare == null ? null : `${homeShare}%`, 'of all energy')}
       ${tile('Furthest between', furthest && `${Math.round(furthest.km_since_last_charge)}<small>km</small>`, furthest && `before ${fmtDate(furthest.started_at)}`)}
-      ${tile('Per 100 km', sum.costPerKm == null ? null : fmtMoney(sum.costPerKm * 100), `${Math.round(sum.totalKm).toLocaleString()} km driven`)}
+      ${tile('Per 100 km', sum.costPerKm == null ? null : fmtMoney(sum.costPerKm * 100), 'charging cost')}
     </div>`;
 }
 document.getElementById('month-body').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) showSessionDetail(allSessions.find(s => s.id === Number(b.dataset.id))); });
@@ -2309,9 +2351,9 @@ document.getElementById('month-share').addEventListener('click', () => {
   const m = monthFacts;
   if (!m) return;
   const lines = [['Driven', `${Math.round(m.sum.totalKm).toLocaleString()} km`]];
-  if (m.showSaved) lines.push(['Paid for charging', fmtMoney(m.sum.totalSpent)], ['Same drive on petrol', fmtMoney(m.petrol)]);
+  if (m.showSaved) lines.push(['Paid for charging', fmtMoney(m.sum.totalSpent)], [`Same drive in a ${car().name}`, fmtMoney(m.petrol)]);
   else lines.push(['Added', `${Math.round(m.sum.totalKwh)} kWh`]);
-  shareCard({ sky: currentSky === 'rain' ? 'dusk' : currentSky, label: `${m.name}, ${m.showSaved ? 'saved against petrol' : 'spent on charging'}`, big: fmtMoney(m.showSaved ? m.saved : m.sum.totalSpent), lines, file: 'atto3-month.png' }).catch(err => { console.error(err); toast('Could not make the image.'); });
+  shareCard({ sky: currentSky === 'rain' ? 'dusk' : currentSky, label: `${m.name}, ${m.showSaved ? `saved vs a ${car().name}` : 'spent on charging'}`, big: fmtMoney(m.showSaved ? m.saved : m.sum.totalSpent), lines, file: 'atto3-month.png' }).catch(err => { console.error(err); toast('Could not make the image.'); });
 });
 
 // ============================================================

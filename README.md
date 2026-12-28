@@ -36,7 +36,9 @@ skyline, so any two can cross-fade.
   the difference between odometer readings at each boundary, skipping the 0s the
   car sometimes reports. It starts when tracking began.
 - Petrol comparisons need `supabase/petrol_in_settings_view.sql` to have been
-  run, and use the price and L/100 km set in Settings.
+  run, and use the price
+  set in Settings. The car to compare with (petrol, hybrid or the old Cupra) is
+  switched on the page; `CARS` in `index.html` holds the averages and sources.
 
 ## Setup
 
