@@ -19,89 +19,278 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
 
 <style>
-  /* Pure white, near-black text, one restrained jade accent (charging-cable
-     green, used only for live state and key numbers), hairline borders
-     instead of shadowed cards. Fixed light palette, deliberately -- no
-     dark-mode swap, since that would work against "white, pure, clean". */
+  /* One look for the whole app. Colours follow the sky (data-sky on
+     <body>): daytime is light with dark text, everything else is dark with
+     light text. Green (--live) means charging or a home charge, blue means
+     a public one. Four text sizes do nearly all the work: 13, 16, 28, 72. */
   :root{
-    --bg: #F5F6F7; --card: #FFFFFF; --hairline: #E8E9EB;
-    --text: #17191C; --text-secondary: #50545A;
-    --accent: #00B67A; --accent-2: #00A06C; --blue: #17191C; --orange: #B8860B; --red: #D64545;
-    --card-shadow: none;
-    --active-tint: rgba(23,25,28,0.06); --segment-track: #C2C6CA;
-    --elevation: 0 1px 2px rgba(23,25,28,0.04), 0 2px 8px rgba(23,25,28,0.05);
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; }
-  body{
-    background: linear-gradient(170deg, #FCFDFD 0%, #EAEBED 55%, #E0E2E5 100%);
-    background-attachment: fixed;
-    color: var(--text);
-    font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    -webkit-font-smoothing: antialiased; min-height: 100vh; touch-action: manipulation;
-  }
-  /* Every data figure (%, kW, kWh, $) uses this -- the single strongest
-     signal that distinguishes a technical readout from a consumer app:
-     data looks structurally different from prose, the way a real
-     instrument or terminal renders numbers. */
-  .num{ font-variant-numeric: tabular-nums; }
-  .wrap{ max-width: 480px; margin: 0 auto; padding: max(20px, calc(env(safe-area-inset-top) + 12px)) 16px calc(100px + env(safe-area-inset-bottom)); }
-  .header-row{ display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 16px; }
-  .title{ font-size: 34px; font-weight: 700; letter-spacing: -0.021em; }
-  .icon-btn{
-    width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--card);
-    border: 1px solid var(--hairline); display: flex; align-items: center; justify-content: center;
-    color: var(--blue); padding: 0; cursor: pointer; transition: background .15s ease, transform .15s ease;
-  }
-  .icon-btn:active{ background: var(--active-tint); transform: scale(0.92); }
-  .icon-btn svg{ width: 18px; height: 18px; }
-  .icon-btn:disabled{ opacity: .55; cursor: default; }
-  .icon-btn.spinning svg{ animation: icon-spin .8s linear infinite; }
-  @keyframes icon-spin{ to{ transform: rotate(360deg); } }
-
-  .group{ margin: 0 0 16px; }
-  .group-header{ font-size: 13px; font-weight: 590; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.02em; padding: 0 16px 6px; }
-  .card{
-    background: linear-gradient(165deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 45%), rgba(255,255,255,0.8); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%);
-    border: 1px solid rgba(255,255,255,0.55); border-radius: 18px; box-shadow: var(--elevation); overflow: hidden;
-  }
-  .row{ display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; min-height: 20px; }
-  .row + .row{ border-top: 0.5px solid var(--hairline); }
-  .row .k{ color: var(--text-secondary); font-size: 15px; }
-  .row .v{ font-size: 15px; font-weight: 590; text-align: right; font-variant-numeric: tabular-nums; }
-
-  /* ---- Status screen: a full-bleed scene (sky, car, ground) with the
-     panels floating over it. Every scene length is a multiple of --u, one
-     390th of the screen's width, so the car, the ground line and the
-     battery number stay lined up on any phone. The colours come from
-     data-sky on <body>; daytime is the only one with dark text. ---- */
-  body.on-status{
-    --u: calc(min(100vw, 480px) / 390);
     --base: #0B0D11; --ink: #F4F6F7; --sub: #B0B9C0; --line: rgba(255,255,255,0.13);
     --glass: rgba(255,255,255,0.08); --panel: linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05));
-    --track: rgba(255,255,255,0.22); --tick: rgba(255,255,255,0.18); --cta: #F4F6F7; --cta-ink: #0B0D11;
-    --dig1: #FFFFFF; --dig2: #A9C6DA; --live: #2BD69B; --live-dig: #6FE3BC; --car: brightness(0.8); --tail: 1;
-    background: var(--base); color: var(--ink);
+    --sheet: #1B2026; --field: rgba(255,255,255,0.12); --track: rgba(255,255,255,0.22); --tick: rgba(255,255,255,0.18);
+    --cta: #F4F6F7; --cta-ink: #0B0D11; --dig1: #FFFFFF; --dig2: #A9C6DA;
+    --home: #2BD69B; --home-deep: #12694B; --home-dig: #6FE3BC; --home-text: #2BD69B;
+    --public: #4DA3FF; --public-deep: #17477F; --public-dig: #8CC4FF; --public-text: #7DBBFF;
+    --warn: #F5C15C; --bad: #FF8A80;
+    --live: var(--home); --live-deep: var(--home-deep); --live-dig: var(--home-dig); --glow: rgba(43,214,155,0.55);
+    --car: brightness(0.8); --tail: 1; --u: calc(min(100vw, 480px) / 390); color-scheme: dark;
   }
-  body.on-status[data-sky="dawn"]{ --dig2: #FFC2A0; --car: brightness(0.9) sepia(0.12); }
-  body.on-status[data-sky="dusk"]{ --dig2: #F0A98C; --car: brightness(0.86); }
-  body.on-status[data-sky="rain"]{ --dig2: #AEBBC6; --car: brightness(0.8) saturate(0.8); }
-  body.on-status[data-sky="day"]{
+  body[data-sky="dawn"]{ --dig2: #FFC2A0; --car: brightness(0.9) sepia(0.12); }
+  body[data-sky="dusk"]{ --dig2: #F0A98C; --car: brightness(0.86); }
+  body[data-sky="rain"]{ --dig2: #AEBBC6; --car: brightness(0.8) saturate(0.8); }
+  body[data-sky="day"]{
     --base: #E2E7EC; --ink: #10171D; --sub: #3E4A54; --line: rgba(16,23,29,0.12);
-    --glass: rgba(255,255,255,0.6); --panel: rgba(255,255,255,0.66); --track: rgba(16,23,29,0.22);
-    --tick: rgba(16,23,29,0.16); --cta: #10171D; --cta-ink: #FFFFFF;
-    --dig1: #0F2A40; --dig2: #2F6A96; --live: #0FA774; --live-dig: #0E7A56; --car: brightness(1.04); --tail: 0;
+    --glass: rgba(255,255,255,0.6); --panel: rgba(255,255,255,0.66); --sheet: #FFFFFF; --field: rgba(16,23,29,0.08);
+    --track: rgba(16,23,29,0.22); --tick: rgba(16,23,29,0.16); --cta: #10171D; --cta-ink: #FFFFFF; --dig1: #0F2A40; --dig2: #2F6A96;
+    --home: #0FA774; --home-dig: #0E7A56; --home-text: #08694A;
+    --public: #1F7AE0; --public-dig: #1C5FA8; --public-text: #1759A8;
+    --warn: #7A4B00; --bad: #B3261E; --car: brightness(1.04); --tail: 0; color-scheme: light;
   }
-  body.on-status .header-row{ display: none; }
-  body.on-status #panel-status{ overflow-x: clip; } /* the glow and tail light spill past the screen edge */
-  body.on-status .wrap{ padding: 0 0 calc(104px + env(safe-area-inset-bottom)); }
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body{ margin: 0; padding: 0; }
+  html{ background: #0B0D11; }
+  [hidden]{ display: none !important; }
+  body{
+    background: var(--base); color: var(--ink); min-height: 100vh; touch-action: manipulation;
+    font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px; line-height: 24px; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  }
+  button, input, select{ font-family: inherit; }
+  button{ color: inherit; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible{ outline: 2px solid var(--ink); outline-offset: 2px; }
+  .wrap{ max-width: 480px; margin: 0 auto; position: relative; padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
+  .panel{ display: none; overflow-x: clip; } /* glows spill past the screen edge */
+  .panel.active{ display: block; }
 
+  /* ---- Shared pieces ---- */
+  .glass, .st-panel, .st-tile, .icon-btn{ -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .st-panel{ border: 1px solid var(--line); border-radius: 28px; background: var(--panel); padding: 18px 20px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.10); }
+  .icon-btn{
+    width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--glass); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; transition: transform .15s ease;
+  }
+  .icon-btn:active{ transform: scale(0.92); }
+  .icon-btn svg{ width: 19px; height: 19px; }
+  .icon-btn:disabled{ opacity: .55; cursor: default; }
+  .icon-btn.spinning svg{ animation: spin .8s linear infinite; }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+  .btn, .btn-cta{
+    width: 100%; min-height: 52px; border: 0; border-radius: 999px; padding: 0 20px; font-size: 16px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity .15s ease, transform .1s ease;
+  }
+  .btn-cta, .btn-primary{ background: var(--cta); color: var(--cta-ink); }
+  .btn-cta{ min-height: 56px; margin-top: 16px; }
+  .btn-secondary{ background: var(--glass); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  .btn:active, .btn-cta:active{ transform: scale(0.98); }
+  .btn:disabled, .btn-cta:disabled{ opacity: 0.55; pointer-events: none; }
+  .btn-pair{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn-lock{ display: none; opacity: 0.8; }
+  .locked .btn-lock{ display: inline-block; }
+  .chip{ min-height: 44px; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); color: var(--ink); padding: 0 16px; font-size: 16px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .st-k{ font-size: 13px; line-height: 16px; color: var(--sub); }
+  .st-v{ font-size: 40px; line-height: 44px; font-weight: 500; letter-spacing: -0.04em; white-space: nowrap; }
+  .st-v small{ font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--sub); margin: 0 6px 0 3px; }
+  .st-v small:last-child{ margin-right: 0; }
+  .st-num{ margin-top: 4px; font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -0.03em; white-space: nowrap; }
+  .st-num small{ line-height: 1; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--sub); margin-left: 3px; }
+  .st-note{ margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--sub); }
+  .st-split{ display: flex; justify-content: space-between; gap: 12px; }
+  .st-split > :last-child:not(:first-child){ text-align: right; }
+  .st-tiles{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .st-tile{ border: 1px solid var(--line); border-radius: 24px; background: var(--glass); color: var(--ink); padding: 16px 20px; text-align: left; min-width: 0; }
+  button.st-tile{ cursor: pointer; }
+  button.st-tile:active{ transform: scale(0.98); }
+  .rows{ padding: 4px 20px; }
+  .row{ display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; }
+  .row + .row{ border-top: 1px solid var(--line); }
+  .row .k{ color: var(--sub); }
+  .row .v{ font-weight: 500; text-align: right; }
+  .dot{ width: 8px; height: 8px; border-radius: 50%; background: var(--sub); display: inline-block; }
+  .dot.home{ background: var(--home); } .dot.public{ background: var(--public); }
+  .legend{ display: flex; gap: 20px; margin-top: 12px; font-size: 13px; line-height: 16px; color: var(--sub); }
+  .legend span{ display: flex; align-items: center; gap: 8px; }
+  .attribution{ padding: 16px 0 0; text-align: center; font-size: 13px; line-height: 18px; color: var(--sub); }
+  .attribution a{ color: inherit; }
+
+  /* ---- Pages other than Status: the same sky, faded, behind the header ---- */
+  .page{ position: relative; padding: max(20px, calc(env(safe-area-inset-top) + 4px)) 16px 0; }
+  .page-sky{
+    position: absolute; left: 0; right: 0; top: 0; height: 340px; pointer-events: none; opacity: .75;
+    background: var(--sky-img, none) 50% 0/100% auto no-repeat;
+    -webkit-mask: linear-gradient(#000 30%, transparent); mask: linear-gradient(#000 30%, transparent);
+  }
+  .page > *:not(.page-sky){ position: relative; }
+  .page-head{ display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 8px; }
+  .page-head h2{ margin: 0; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: -0.03em; }
+  .page-head.sub{ justify-content: flex-start; gap: 16px; }
+  .page-head b{ display: block; font-weight: 500; line-height: 20px; }
+  .page-head .st-k{ display: block; }
+  .page-hero{ margin: 24px 8px 0; }
+  .page-hero .k{ color: var(--sub); }
+  .page-hero .big{ margin: 0; font-size: clamp(56px, calc(var(--u) * 72), 80px); line-height: 1.12; font-weight: 500; letter-spacing: -0.045em; white-space: nowrap; }
+  .stack{ display: grid; gap: 12px; margin-top: 20px; }
+  .stack > *{ min-width: 0; }
+  .month-btn{ border: 0; background: none; padding: 0; font-size: 16px; font-weight: 500; min-height: 44px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+
+  /* History */
+  .hist-stats{ display: flex; justify-content: space-between; gap: 12px; margin: 12px 8px 0; }
+  .bars{ display: flex; align-items: flex-end; gap: 8px; height: 188px; margin: 12px 8px 0; border-bottom: 1px solid var(--line); }
+  .bars.many{ gap: 3px; }
+  .bar{ flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: none; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; color: var(--sub); font-size: 13px; line-height: 16px; font-weight: 500; }
+  .bar span{ margin-bottom: 8px; white-space: nowrap; }
+  .bar i{ width: 100%; max-width: 72px; border-radius: 12px 12px 4px 4px; background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 35%, var(--base))); opacity: .62; transition: opacity .2s ease; }
+  .bars.many .bar i{ border-radius: 5px 5px 2px 2px; }
+  .bar.on{ color: var(--ink); }
+  .bar.on i{ opacity: 1; box-shadow: 0 0 28px color-mix(in srgb, var(--c) 45%, transparent); }
+  .bar, .ses, .days button{ --c: var(--sub); }
+  .is-home{ --c: var(--home) !important; } .is-public{ --c: var(--public) !important; }
+  .bars-ends{ display: flex; justify-content: space-between; margin: 8px 8px 0; font-size: 13px; line-height: 16px; color: var(--sub); }
+  .share{ display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; line-height: 16px; color: var(--sub); }
+  .share > :first-child{ width: 44px; } .share > :last-child{ width: 34px; text-align: right; color: var(--ink); font-weight: 500; }
+  .share .bar2{ flex: 1; display: flex; gap: 3px; height: 8px; }
+  .share .bar2 i{ border-radius: 4px; }
+  .ses{ width: 100%; border: 0; background: none; border-radius: 18px; padding: 8px 12px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; font-size: 16px; }
+  .ses.on{ background: var(--glass); }
+  .ses:active{ background: var(--glass); }
+  .ses .mid{ flex: 1; min-width: 0; }
+  .ses b{ display: block; font-weight: 500; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ses .st-k{ display: block; margin-top: 2px; }
+  .ses .end{ text-align: right; }
+  .ses .check{ color: var(--warn); font-weight: 500; }
+  .ring{ width: 36px; height: 36px; flex: none; }
+  .empty-state{ text-align: center; padding: 32px 16px; color: var(--sub); }
+
+  /* One charge */
+  .curve{ position: relative; margin: 20px -16px 0; min-height: 110px; }
+  .curve svg{ display: block; width: 100%; height: 110px; overflow: visible; }
+  .curve-ends{ display: flex; justify-content: space-between; margin: 8px 8px 0; font-size: 13px; line-height: 16px; color: var(--sub); }
+  .stepper{ display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+  .stepper .round{ width: 48px; height: 48px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--field); font-size: 28px; line-height: 1; cursor: pointer; padding: 0; }
+  .stepper label{ display: flex; align-items: center; font-size: 28px; font-weight: 500; letter-spacing: -0.03em; }
+  .stepper input{ width: 74px; border: 0; background: none; color: var(--ink); font-size: 28px; font-weight: 500; letter-spacing: -0.03em; padding: 4px 0; text-align: left; -moz-appearance: textfield; }
+  .stepper input::-webkit-inner-spin-button{ -webkit-appearance: none; }
+  .stepper .btn{ flex: 1; min-height: 48px; padding: 0 12px; }
+  .segment{ display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 12px; padding: 4px; border-radius: 999px; background: var(--field); }
+  .segment button{ min-height: 44px; border: 0; border-radius: 999px; background: none; font-size: 16px; font-weight: 500; cursor: pointer; }
+  .segment button.on{ background: var(--cta); color: var(--cta-ink); }
+
+  /* Month in review */
+  .month-scene{ position: relative; height: calc(var(--u) * 400); }
+  .month-scene > *{ position: absolute; }
+  .month-top{ left: 0; right: 0; top: calc(max(20px, env(safe-area-inset-top) + 4px) + 56px); text-align: center; }
+  .month-top .big{ margin: 0; font-size: calc(var(--u) * 96); line-height: 1.1; font-weight: 600; letter-spacing: -0.06em; white-space: nowrap; }
+  .month-top .big.long{ font-size: calc(var(--u) * 78); }
+  .grad{ background: linear-gradient(180deg, var(--dig1) 30%, var(--dig2) 90%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-right: 0.06em; }
+  .versus{ height: 14px; border-radius: 7px; background: var(--track); margin-top: 12px; }
+  .versus i{ display: block; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--home-deep), var(--home)); box-shadow: 0 0 20px rgba(43,214,155,0.4); }
+  .days{ display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; margin-top: 12px; text-align: center; font-size: 13px; line-height: 16px; color: var(--sub); }
+  .days > *{ height: 36px; line-height: 36px; }
+  .days > .h{ height: 20px; line-height: 16px; }
+  .days button{ width: 36px; margin: 0 auto; padding: 0; border: 0; border-radius: 50%; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--c); color: #06201A; box-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
+  body[data-sky="day"] .days button{ color: #FFFFFF; }
+  .days .later{ opacity: .6; }
+
+  /* Receipt */
+  .receipt{ position: fixed; inset: 0; z-index: 150; overflow-y: auto; background: #0B0D11; color: #F4F6F7; }
+  .receipt .in{ position: relative; max-width: 480px; min-height: 100%; margin: 0 auto; overflow: hidden; display: flex; flex-direction: column; padding: max(24px, calc(env(safe-area-inset-top) + 8px)) 24px calc(24px + env(safe-area-inset-bottom)); }
+  .receipt .bg{ position: absolute; left: 0; top: calc(var(--u) * -150); width: 100%; height: calc(var(--u) * 560); }
+  .receipt h2{ position: relative; margin: 0; text-align: center; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: -0.03em; }
+  .receipt .rcar{ position: relative; display: block; width: calc(100% + 30px); margin: calc(var(--u) * 18) -15px 0; filter: brightness(.88); }
+  .ticket{ position: relative; margin-top: calc(var(--u) * 28); color: #10171D; }
+  .ticket .t1, .ticket .t2{ background: #F4F6F7; padding: 20px 24px; }
+  .ticket .t1{ border-radius: 28px 28px 0 0; } .ticket .t2{ border-radius: 0 0 28px 28px; }
+  .ticket.solo .t1{ border-radius: 28px; }
+  .ticket .tear{ height: 26px; margin: -1px 0; position: relative; background: radial-gradient(circle at 0 50%, transparent 11.5px, #F4F6F7 12px) 0 0/51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 11.5px, #F4F6F7 12px) 100% 0/51% 100% no-repeat; }
+  .ticket .tear::after{ content: ''; position: absolute; left: 24px; right: 24px; top: 12px; border-top: 2px dashed #B7C0C7; }
+  .ticket .k{ color: #4C5660; } .ticket .cost{ font-size: 56px; line-height: 64px; font-weight: 600; letter-spacing: -0.05em; }
+  .ticket .line{ display: flex; justify-content: space-between; padding: 6px 0; } .ticket .line b{ font-weight: 600; }
+  .ticket .cmp{ display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 13px; line-height: 16px; }
+  .ticket .cmp span{ flex: none; width: 44px; } .ticket .cmp i{ height: 12px; border-radius: 6px; } .ticket .cmp b{ font-weight: 600; }
+  .receipt .btn-pair{ position: relative; margin-top: auto; padding-top: 24px; }
+  .receipt .btn-secondary{ background: rgba(255,255,255,0.08); color: #F4F6F7; border-color: rgba(255,255,255,0.13); }
+  .receipt .btn-primary{ background: #F4F6F7; color: #0B0D11; }
+
+  /* Settings */
+  .group h3{ margin: 12px 8px 8px; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .card{ border: 1px solid var(--line); border-radius: 24px; background: var(--panel); overflow: hidden; }
+  .settings-row{ display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 6px 12px 6px 20px; }
+  .settings-row + .settings-row, .charger-row + .charger-row{ border-top: 1px solid var(--line); }
+  .settings-row label{ flex: 1; }
+  .settings-row input:not([type="checkbox"]), .settings-row select, .charger-row input{
+    min-height: 44px; width: 120px; border: 0; border-radius: 14px; background: var(--field); color: var(--ink); font-size: 16px; font-weight: 500; padding: 0 12px; text-align: right;
+  }
+  .settings-row input[type="checkbox"]{
+    -webkit-appearance: none; appearance: none; width: 52px; height: 32px; flex: none; margin: 0 4px 0 0; border-radius: 16px; background: var(--track); position: relative; cursor: pointer; transition: background .2s ease;
+  }
+  .settings-row input[type="checkbox"]::after{ content: ''; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.3); transition: transform .2s ease; }
+  .settings-row input[type="checkbox"]:checked{ background: var(--home); }
+  .settings-row input[type="checkbox"]:checked::after{ transform: translateX(20px); }
+  .account{ font-size: 13px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }
+  .group .btn{ margin-top: 10px; }
+  .note{ font-size: 13px; line-height: 18px; color: var(--sub); padding: 8px 8px 0; }
+  .charger-row{ display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; }
+  .charger-row input{ min-width: 0; width: auto; flex: 1; } .charger-row input[type="text"]{ flex: 2.2; text-align: left; }
+  .charger-row button{ border: 0; background: none; color: var(--bad); font-size: 18px; width: 44px; height: 44px; cursor: pointer; }
+  .save-bar{ position: sticky; bottom: calc(96px + env(safe-area-inset-bottom)); margin-top: 20px; z-index: 5; }
+  .save-bar .btn{ box-shadow: 0 8px 28px rgba(0,0,0,0.35); }
+  .save-status{ text-align: center; font-size: 13px; line-height: 18px; color: var(--sub); margin-top: 8px; min-height: 18px; }
+  .save-status.error{ color: var(--bad); } .save-status.ok{ color: var(--home-text); }
+  .lock-screen{ text-align: center; padding: 40px 20px; color: var(--sub); }
+  .lock-screen svg{ width: 32px; height: 32px; }
+
+  /* Tab bar, sheets, login, toast */
+  .tab-bar{
+    position: fixed; left: 24px; right: 24px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40; max-width: 432px; height: 60px; margin: 0 auto; padding: 6px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.10); background: rgba(30,36,41,0.92);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+  }
+  .tab-bar-btn{ border: 0; border-radius: 999px; background: none; color: #B4BCC3; font-size: 13px; line-height: 16px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background .18s ease; }
+  .tab-bar-btn svg{ width: 18px; height: 18px; }
+  .tab-bar-btn.active{ background: rgba(255,255,255,0.16); color: #FFFFFF; }
+  .modal-backdrop{ display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.55); align-items: center; justify-content: center; padding: 20px; }
+  .modal-backdrop.open{ display: flex; }
+  .modal{ width: 100%; max-width: 360px; max-height: 88vh; overflow-y: auto; border-radius: 28px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); padding: 22px; }
+  .modal h3{ margin: 0; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: -0.03em; }
+  .modal-buttons{ display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 16px; }
+  .range-presets{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
+  .range-presets button{ min-height: 44px; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); font-size: 16px; font-weight: 500; cursor: pointer; }
+  .range-presets button.selected{ background: var(--cta); color: var(--cta-ink); }
+  .calendar-header{ display: flex; align-items: center; justify-content: space-between; font-weight: 500; }
+  .cal-nav{ width: 44px; height: 44px; border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .calendar-weekdays, .calendar-grid{ display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 13px; }
+  .calendar-weekdays{ color: var(--sub); }
+  .calendar-grid{ row-gap: 2px; }
+  .cal-day{ aspect-ratio: 1; border: 0; padding: 0; background: none; border-radius: 50%; font-size: 13px; cursor: pointer; position: relative; }
+  .cal-day:disabled{ opacity: .35; cursor: default; }
+  .cal-day.in-range{ background: var(--field); border-radius: 0; }
+  .cal-day.range-start{ background: var(--field); border-radius: 50% 0 0 50%; } .cal-day.range-end{ background: var(--field); border-radius: 0 50% 50% 0; }
+  .cal-day.range-start.range-end{ border-radius: 50%; }
+  .cal-day-fill{ position: absolute; inset: 0; border-radius: 50%; background: var(--cta); color: var(--cta-ink); display: flex; align-items: center; justify-content: center; }
+  /* Login is a full gate, not a dismissible sheet: no backdrop click-through, no cancel, above everything. */
+  #login-screen{ display: none; position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: var(--base); }
+  #login-screen.open{ display: block; }
+  .login-in{ position: relative; max-width: 480px; min-height: 100%; margin: 0 auto; }
+  .login-scene{ position: relative; height: calc(var(--u) * 420); }
+  .login-scene > *{ position: absolute; }
+  .login-scene h1{ left: 0; right: 0; top: calc(var(--u) * 96); margin: 0; text-align: center; font-size: calc(var(--u) * 112); line-height: 1.2; font-weight: 600; letter-spacing: -0.06em; }
+  #login-form{ position: relative; margin: 0 16px; padding-bottom: 24px; }
+  #login-form input{ width: 100%; min-height: 52px; border: 0; border-radius: 16px; background: var(--field); color: var(--ink); font-size: 16px; padding: 0 16px; margin-top: 10px; }
+  #login-form input::placeholder{ color: var(--sub); opacity: 1; }
+  #login-form .err{ color: var(--bad); font-size: 13px; line-height: 18px; min-height: 18px; margin: 8px 4px; }
+  .toast{
+    position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 160; max-width: 85%; padding: 10px 18px; border-radius: 999px; text-align: center;
+    background: var(--cta); color: var(--cta-ink); font-weight: 500; opacity: 0; transform: translateX(-50%) translateY(20px); transition: opacity .25s ease, transform .25s ease; pointer-events: none;
+  }
+  .toast.show{ opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---- The scene: sky, car and ground, with panels floating over it. Every
+     length is a multiple of --u, one 390th of the screen's width, so the car,
+     the ground line and the battery number stay lined up on any phone. ---- */
   .scene{ position: relative; height: calc(var(--u) * 460); }
   .scene > *{ position: absolute; }
   .sky{ left: 0; top: 0; width: 100%; height: calc(var(--u) * 560); pointer-events: none; }
   .glow{
     left: -15%; right: -15%; top: calc(var(--u) * 270); height: calc(var(--u) * 250); pointer-events: none;
-    background: radial-gradient(50% 50% at 50% 50%, rgba(43,214,155,0.55), transparent);
+    background: radial-gradient(50% 50% at 50% 50%, var(--glow), transparent);
     opacity: 0; transition: opacity 1.2s ease .3s;
   }
   .st-charging .glow, .st-charging .car-tint{ opacity: 1; }
@@ -123,10 +312,10 @@
     position: absolute; inset: 0; overflow: hidden;
     -webkit-mask: url(scene/car.webp) 0 0/100% 100% no-repeat; mask: url(scene/car.webp) 0 0/100% 100% no-repeat;
   }
-  .car-tint{ position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease .3s; background: linear-gradient(0deg, rgba(43,214,155,0.55), transparent 60%); }
+  .car-tint{ position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease .3s; background: linear-gradient(0deg, var(--glow), transparent 60%); }
   .car-sweep{
     position: absolute; left: 0; top: -15%; width: 30%; height: 130%; transform: translateX(-250%); mix-blend-mode: screen;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.95), #2BD69B, transparent);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.95), var(--live), transparent);
   }
   .car-lamp{
     position: absolute; left: -13%; top: 9%; width: 35%; height: 66%; opacity: 0; transition: opacity .5s ease; mix-blend-mode: screen;
@@ -152,14 +341,13 @@
   .st-state{ display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; }
   .st-dot{ width: 8px; height: 8px; border-radius: 50%; background: var(--sub); }
   .st-charging .st-dot{ background: var(--live); box-shadow: 0 0 12px var(--live); }
-  .st-starting .st-dot{ background: #F5C15C; box-shadow: 0 0 12px #F5C15C; animation: soft-pulse 1.4s ease-in-out infinite; }
-  .st-head .icon-btn{ width: 44px; height: 44px; background: var(--glass); border-color: var(--line); color: var(--ink); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .st-starting .st-dot{ background: var(--warn); box-shadow: 0 0 12px var(--warn); animation: soft-pulse 1.4s ease-in-out infinite; }
 
   .strip{ left: 24px; right: 24px; top: calc(var(--u) * 412); height: 4px; border-radius: 2px; background: var(--track); }
   .strip-to, .strip-fill{ position: absolute; left: 0; top: 0; height: 4px; border-radius: 2px; }
   .strip-to{ background: var(--live); opacity: .4; }
   .strip-fill{ overflow: hidden; background: var(--ink); transition: width .7s cubic-bezier(.3,.8,.4,1); }
-  .st-charging .strip-fill{ background: linear-gradient(90deg, #12694B, var(--live)); }
+  .st-charging .strip-fill{ background: linear-gradient(90deg, var(--live-deep), var(--live)); }
   .st-charging .strip-fill::after{
     content: ''; position: absolute; left: 0; top: 0; width: 110px; height: 4px;
     background: linear-gradient(90deg, transparent, #FFFFFF, transparent); animation: strip-run 2.6s cubic-bezier(.5,0,.6,1) infinite;
@@ -167,227 +355,49 @@
   @keyframes strip-run{ from{ transform: translateX(-120px); } to{ transform: translateX(440px); } }
   .strip-dot{ position: absolute; top: -4px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 6px rgba(0,0,0,0.35); transition: left .7s cubic-bezier(.3,.8,.4,1); }
   .st-charging .strip-dot{ box-shadow: 0 0 16px 4px var(--live); }
-  .strip-limit{ position: absolute; top: -11px; min-width: 48px; height: 26px; border-radius: 13px; background: #FFFFFF; color: #0B0D11; font-size: 13px; line-height: 26px; font-weight: 600; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+  .strip-limit{ pointer-events: none; position: absolute; top: -11px; width: 48px; height: 26px; border-radius: 13px; background: #FFFFFF; color: #0B0D11; font-size: 13px; line-height: 26px; font-weight: 600; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+  /* The limit is a real slider sitting invisibly over the strip. Its thumb is
+     the pill's size, so the browser's own thumb maths matches the pill's. */
+  .limit-input{ position: absolute; left: 0; top: -20px; width: 100%; height: 44px; margin: 0; opacity: 0; cursor: grab; touch-action: pan-y; -webkit-appearance: none; appearance: none; background: transparent; }
+  .limit-input::-webkit-slider-thumb{ -webkit-appearance: none; width: 48px; height: 44px; }
+  .limit-input::-moz-range-thumb{ width: 48px; height: 44px; border: 0; }
+  .limit-input:focus-visible ~ .strip-limit{ outline: 3px solid var(--ink); outline-offset: 3px; }
   .st-under{ left: 24px; right: 24px; top: calc(var(--u) * 412 + 20px); display: flex; justify-content: space-between; font-size: 13px; line-height: 16px; color: var(--sub); }
 
+  /* Public chargers turn the whole scene blue. */
+  .st-public{ --live: var(--public); --live-deep: var(--public-deep); --live-dig: var(--public-dig); --glow: rgba(60,140,255,0.6); }
+  .streaks{ left: 0; right: 0; top: 0; height: calc(var(--u) * 400); overflow: hidden; pointer-events: none; mix-blend-mode: screen; display: none; }
+  .st-fast .streaks{ display: block; }
+  .streaks i{ position: absolute; left: 0; height: 2px; border-radius: 1px; background: linear-gradient(90deg, #BFE0FF, transparent); animation: streak linear infinite; }
+  body[data-sky="day"] .streaks{ mix-blend-mode: normal; }
+  @keyframes streak{ from{ transform: translateX(480px); } to{ transform: translateX(-260px); } }
+  .st-fast .strip-fill::after{ animation-duration: 1s; }
+
   .st-body{ position: relative; margin: 0 16px; display: grid; gap: 12px; }
-  .st-panel{
-    border: 1px solid var(--line); border-radius: 28px; background: var(--panel); padding: 18px 20px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-  }
-  .st-split{ display: flex; justify-content: space-between; gap: 12px; }
-  .st-split > :last-child:not(:first-child){ text-align: right; }
-  .st-k{ font-size: 13px; line-height: 16px; color: var(--sub); }
-  .st-v{ font-size: 40px; line-height: 44px; font-weight: 500; letter-spacing: -0.04em; white-space: nowrap; }
-  .st-v small{ font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--sub); margin: 0 6px 0 3px; }
-  .st-v small:last-child{ margin-right: 0; }
-  .st-note{ margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--sub); }
   .st-ticks{ display: flex; align-items: flex-end; gap: 2px; height: 56px; margin-top: 12px; }
   .st-ticks i{ flex: 1; max-width: 5px; border-radius: 2px; background: var(--tick); }
   .st-ticks.few{ justify-content: space-between; }
   .st-ticks i.on{ background: var(--live); }
   .st-ticks i.now{ background: var(--ink); animation: soft-pulse 2s ease-in-out infinite; }
+  .st-power{ display: block; width: 100%; height: 56px; margin-top: 12px; overflow: visible; }
   @keyframes soft-pulse{ 50%{ opacity: .35; } }
   .st-ends{ display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; line-height: 16px; color: var(--sub); }
   .st-ends b{ color: var(--ink); font-weight: 500; }
+  .confirming .st-stats{ display: none; } /* keeps the limit buttons clear of the tab bar */
   .st-stats{ display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .st-num{ margin-top: 4px; font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -0.03em; white-space: nowrap; }
-  .st-num small{ font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--sub); margin-left: 3px; }
-  .st-tiles{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .st-tile{
-    border: 1px solid var(--line); border-radius: 24px; background: var(--glass); color: var(--ink); padding: 16px 20px;
-    font-family: inherit; text-align: left; cursor: pointer; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-  }
-  .st-tile:active{ transform: scale(0.98); }
   @media (prefers-reduced-motion: reduce){
-    .plug-in .car-sweep, .rain i, .st-charging .strip-fill::after, .st-ticks i.now, .st-starting .st-dot{ animation: none; }
+    .plug-in .car-sweep, .rain i, .streaks i, .st-charging .strip-fill::after, .st-ticks i.now, .st-starting .st-dot{ animation: none; }
   }
-  .stat{ display: flex; flex-direction: column; gap: 2px; }
-  .stat .label{ font-size: 12px; color: var(--text-secondary); }
-  .stat .value{ font-size: 19px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-
-  .btn-row{ display: flex; gap: 10px; margin-top: 16px; }
-  .btn{
-    flex: 1; border: none; border-radius: 9px; padding: 12px 10px; font-size: 14px; font-weight: 600;
-    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
-    transition: opacity .15s ease, transform .1s ease;
-  }
-  .btn:active{ transform: scale(0.97); }
-  .btn:disabled{ opacity: 0.5; pointer-events: none; }
-  .btn-primary{ background: var(--blue); color: #fff; }
-  .btn-secondary{ background: var(--active-tint); color: var(--text); }
-
-  /* Status screen's action hierarchy: one dominant CTA, two smaller
-     utility actions below it -- not three equal-weight buttons. */
-  .btn-cta{
-    width: 100%; margin-top: 16px; min-height: 56px; border: none; border-radius: 999px;
-    background: var(--cta, var(--text)); color: var(--cta-ink, var(--card)); font-family: inherit; font-size: 16px; font-weight: 600;
-    letter-spacing: 0.01em; display: flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer;
-    transition: opacity .15s ease, transform .1s ease;
-  }
-  .btn-cta:active{ transform: scale(0.98); }
-  .btn-cta:disabled{ opacity: 0.55; pointer-events: none; }
-  .btn-lock{ display: none; opacity: 0.8; }
-  .locked .btn-lock{ display: inline-block; }
-  .spin{ animation: spin 0.9s linear infinite; }
-  @keyframes spin{ to { transform: rotate(360deg); } }
-
-  /* A floating black capsule, not a full-width bar flush with the
-     screen edges -- matches the reference apps directly (TripGlide,
-     DocSpot both float their nav with margin and a solid pill shape). */
-  .tab-bar{
-    position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
-    max-width: 448px; margin: 0 auto; display: flex; gap: 2px; background: var(--text);
-    border-radius: 999px; padding: 7px; box-shadow: 0 10px 28px rgba(23,25,28,0.22);
-  }
-  .tab-bar-btn{
-    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-family: inherit; border: none;
-    background: transparent; padding: 8px 4px; border-radius: 999px; color: rgba(255,255,255,0.68); cursor: pointer;
-    transition: background .18s ease, color .18s ease;
-  }
-  .tab-bar-btn svg{ width: 18px; height: 18px; }
-  .tab-bar-btn span{ font-size: 13px; font-weight: 500; }
-  .tab-bar-btn.active{ color: #fff; background: rgba(255,255,255,0.14); }
-  .tab-bar-btn:active{ opacity: 0.75; }
-
-  .panel{ display: none; }
-  .panel.active{ display: block; }
-
-  .range-btn{
-    display: flex; align-items: center; gap: 6px; border: 1px solid var(--hairline); background: var(--card);
-    color: var(--text); font-family: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px;
-    border-radius: 999px; cursor: pointer; margin: 0 0 14px;
-  }
-  .range-btn:active{ background: var(--active-tint); }
-  .range-btn svg{ color: var(--text-secondary); }
-
-  .range-modal{ max-width: 360px; max-height: 85vh; overflow-y: auto; }
-  .range-presets{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
-  .range-presets button{
-    border: 1px solid var(--hairline); background: transparent; color: var(--text); font-family: inherit;
-    font-size: 13.5px; font-weight: 590; padding: 10px 8px; border-radius: 999px; cursor: pointer; transition: background .15s ease;
-  }
-  .range-presets button:active{ background: var(--active-tint); }
-  .range-presets button.selected{ background: var(--text); color: var(--card); border-color: var(--text); }
-  .range-divider{ display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; color: var(--text-secondary); font-size: 12px; }
-  .range-divider::before, .range-divider::after{ content: ''; flex: 1; height: 1px; background: var(--hairline); }
-
-  .calendar-header{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-  .calendar-header #cal-month-label{ font-size: 14px; font-weight: 650; }
-  .cal-nav{
-    width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--hairline); background: transparent;
-    display: flex; align-items: center; justify-content: center; color: var(--text); cursor: pointer; padding: 0;
-  }
-  .cal-nav:active{ background: var(--active-tint); }
-  .calendar-weekdays{ display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 4px; }
-  .calendar-weekdays span{ text-align: center; font-size: 11px; color: var(--text-secondary); font-weight: 590; }
-  .calendar-grid{ display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
-  .cal-day{
-    aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 13px;
-    border: none; background: transparent; color: var(--text); cursor: pointer; border-radius: 50%;
-    font-family: inherit; font-variant-numeric: tabular-nums; position: relative;
-  }
-  .cal-day:disabled{ color: var(--hairline); cursor: default; }
-  .cal-day.in-range{ background: var(--active-tint); border-radius: 0; }
-  .cal-day.range-start{ background: var(--active-tint); border-radius: 50% 0 0 50%; }
-  .cal-day.range-end{ background: var(--active-tint); border-radius: 0 50% 50% 0; }
-  .cal-day.range-start.range-end{ border-radius: 50%; }
-  .cal-day.range-start .cal-day-fill, .cal-day.range-end .cal-day-fill{
-    position: absolute; inset: 0; background: var(--text); color: var(--card); border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .totals-card{
-    background: linear-gradient(165deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 45%), rgba(255,255,255,0.8); -webkit-backdrop-filter: blur(24px) saturate(200%); backdrop-filter: blur(24px) saturate(200%);
-    border: 1px solid rgba(255,255,255,0.55); border-radius: 18px; box-shadow: var(--elevation); padding: 16px; margin-bottom: 16px;
-  }
-  .totals-hero{ font-size: 30px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-  .totals-hero-sub{ font-size: 13px; color: var(--text-secondary); margin: 2px 0 12px; }
-  .totals-grid{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-  .totals-grid .stat .value{ font-size: 16px; }
-
-  .session-row{ padding: 13px 16px; cursor: pointer; }
-  .session-row-top{ display: flex; justify-content: space-between; align-items: baseline; }
-  .session-row-date{ font-size: 15px; font-weight: 590; }
-  .session-row-cost{ font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
-  .session-row-sub{ font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
-  .empty-state{ text-align: center; padding: 40px 16px; color: var(--text-secondary); font-size: 14px; }
-
-  .detail-back{
-    display: flex; align-items: center; gap: 4px; border: none; background: none; color: var(--text-secondary);
-    font-family: inherit; font-size: 15px; font-weight: 590; padding: 4px 0 18px; cursor: pointer;
-  }
-  .detail-back:active{ opacity: 0.6; }
-  .detail-hero{ margin-bottom: 20px; }
-  .detail-hero .cost{ font-size: 36px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .detail-hero .sub{ font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
-
-  .settings-row{ display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; gap: 12px; }
-  .settings-row + .settings-row{ border-top: 0.5px solid var(--hairline); }
-  .settings-row label{ font-size: 15px; flex: 1; }
-  .settings-row input[type="number"], .settings-row input[type="text"], .settings-row input[type="time"], .settings-row select{
-    border: none; background: var(--segment-track); color: var(--text); font-family: inherit; font-size: 15px;
-    font-weight: 590; padding: 6px 10px; border-radius: 7px; width: 110px; text-align: right;
-  }
-  .settings-row input[type="checkbox"]{ width: 22px; height: 22px; flex-shrink: 0; }
-  .note{ font-size: 12px; color: var(--text-secondary); padding: 8px 16px 0; line-height: 1.4; }
-  .charger-row{ display: flex; align-items: center; gap: 10px; padding: 11px 16px; }
-  .charger-row + .charger-row{ border-top: 0.5px solid var(--hairline); }
-  .charger-row input[type="text"]{ flex: 2; text-align: left; }
-  .charger-row input[type="number"]{ flex: 1; width: auto; }
-  .charger-row button{ border: none; background: none; color: var(--red); font-size: 18px; padding: 4px 6px; cursor: pointer; }
-  .save-bar{ position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); margin-top: 16px; }
-  .save-status{ text-align: center; font-size: 13px; color: var(--text-secondary); margin-top: 8px; min-height: 16px; }
-  .save-status.error{ color: var(--red); }
-  .save-status.ok{ color: #007A54; } /* darker than --accent: at this small size the base jade fails 4.5:1 */
-
-  .lock-screen{ text-align: center; padding: 60px 20px; }
-  .lock-screen .icon{ font-size: 40px; margin-bottom: 12px; }
-  .lock-screen p{ color: var(--text-secondary); font-size: 14px; margin: 0 0 20px; }
-
-  .modal-backdrop{
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100;
-    align-items: center; justify-content: center; padding: 20px;
-  }
-  .modal-backdrop.open{ display: flex; }
-  .modal{ background: var(--card); color: var(--text); border-radius: 24px; padding: 22px; width: 100%; max-width: 320px; }
-  .modal h3{ margin: 0 0 6px; font-size: 17px; }
-  .modal p{ margin: 0 0 14px; font-size: 13px; color: var(--text-secondary); }
-  .modal input[type="password"], .modal input[type="email"]{
-    width: 100%; border: none; background: var(--segment-track); border-radius: 8px; padding: 12px;
-    font-size: 16px; color: var(--text); margin-bottom: 8px; font-family: inherit;
-  }
-  .modal .err{ color: var(--red); font-size: 12px; min-height: 16px; margin-bottom: 8px; }
-  /* Login is a full gate, not a dismissible modal -- no backdrop click-through,
-     no cancel button, and it sits above everything including the tab bar. */
-  #login-screen{ z-index: 200; background: var(--bg); display: none; }
-  #login-screen.open{ display: flex; }
-  #login-screen .modal{ max-width: 340px; }
-  #login-screen .modal h3{ font-size: 22px; }
-  .modal-buttons{ display: flex; gap: 10px; }
-  .modal-buttons button{ flex: 1; border: none; border-radius: 9px; padding: 11px; font-size: 15px; font-weight: 600; cursor: pointer; }
-  .modal-cancel{ background: var(--active-tint); color: var(--text); }
-  .modal-confirm{ background: var(--blue); color: #fff; }
-
-  .toast{
-    position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
-    background: color-mix(in srgb, var(--text) 92%, transparent); color: var(--bg); padding: 10px 18px; border-radius: 9px;
-    font-size: 14px; font-weight: 590; opacity: 0; transition: opacity .25s ease, transform .25s ease; z-index: 90; pointer-events: none;
-    max-width: 85%; text-align: center;
-  }
-  .toast.show{ opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
-<body class="on-status" data-sky="night">
+<body data-sky="night">
 
 <div class="wrap">
-  <div class="header-row">
-    <div class="title">Atto 3</div>
-  </div>
-
   <!-- ============ STATUS ============ -->
   <div class="panel active" id="panel-status">
     <div class="scene">
-      <img class="sky" id="sky" alt="">
+      <img class="sky" data-sky-img alt="">
+      <div class="streaks" aria-hidden="true"><i style="top:36%;width:90px;opacity:0.5;animation-duration:1.3s;animation-delay:-0s"></i><i style="top:48%;width:160px;opacity:0.35;animation-duration:1.7s;animation-delay:-0.5s"></i><i style="top:58%;width:70px;opacity:0.6;animation-duration:1.1s;animation-delay:-0.9s"></i><i style="top:70%;width:200px;opacity:0.4;animation-duration:1.5s;animation-delay:-0.2s"></i><i style="top:82%;width:120px;opacity:0.7;animation-duration:1.0s;animation-delay:-0.7s"></i><i style="top:93%;width:180px;opacity:0.8;animation-duration:0.9s;animation-delay:-0.35s"></i></div>
       <div class="glow"></div>
       <div class="rain" id="rain" aria-hidden="true" hidden></div>
       <h1 class="big-pct" id="big-pct"><span class="n" id="big-pct-n">&ndash;</span><span class="p">%</span></h1>
@@ -403,11 +413,12 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
         </button>
       </div>
-      <div class="strip" aria-hidden="true">
+      <div class="strip">
         <div class="strip-to" id="strip-to"></div>
         <div class="strip-fill" id="strip-fill"></div>
         <div class="strip-dot" id="strip-dot"></div>
-        <div class="strip-limit" id="strip-limit" hidden></div>
+        <input class="limit-input" id="limit-input" type="range" min="0" max="100" step="5" value="100" aria-label="Charge limit, percent" hidden>
+        <div class="strip-limit" id="strip-limit" aria-hidden="true" hidden></div>
       </div>
       <div class="st-under"><span id="st-range"></span><span id="status-sub"></span></div>
     </div>
@@ -415,6 +426,10 @@
     <div class="st-body">
       <div class="st-panel" id="st-panel">
         <div id="st-detail"></div>
+        <div class="btn-pair" id="limit-confirm" style="margin-top:16px" hidden>
+          <button class="btn btn-secondary" id="limit-cancel">Cancel</button>
+          <button class="btn btn-primary" id="limit-save"><span class="btn-label"></span></button>
+        </div>
         <button class="btn-cta locked" id="btn-session" hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
           <span class="btn-label">Start charging</span>
@@ -422,58 +437,151 @@
         </button>
       </div>
       <div class="st-tiles" id="st-tiles" hidden>
-        <button class="st-tile" data-goto="history"><span class="st-k" id="tile-month-k"></span><div class="st-num" id="tile-month"></div></button>
-        <button class="st-tile" data-goto="history"><span class="st-k">Per 100 km</span><div class="st-num" id="tile-per100"></div></button>
+        <button class="st-tile" data-open-month><span class="st-k" id="tile-month-k"></span><div class="st-num" id="tile-month"></div></button>
+        <button class="st-tile" data-open-month><span class="st-k" id="tile-2-k"></span><div class="st-num" id="tile-2"></div></button>
       </div>
     </div>
   </div>
 
   <!-- ============ HISTORY ============ -->
   <div class="panel" id="panel-history">
-    <button class="range-btn" id="range-btn">
-      <span id="range-btn-label">This week</span>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-    </button>
-    <div class="totals-card">
-      <div class="totals-hero" id="hist-spent">—</div>
-      <div class="totals-hero-sub" id="hist-spent-sub"></div>
-      <div class="totals-grid">
-        <div class="stat"><span class="label">Energy</span><span class="value" id="hist-kwh">—</span></div>
-        <div class="stat"><span class="label">Distance</span><span class="value" id="hist-km">—</span></div>
-        <div class="stat"><span class="label">Cost / km</span><span class="value" id="hist-per-km">—</span></div>
+    <div class="page">
+      <div class="page-sky" aria-hidden="true"></div>
+      <div class="page-head">
+        <button class="month-btn" id="range-btn">
+          <span id="range-btn-label">This month</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button class="chip glass" id="open-month">Month in review</button>
+      </div>
+      <div class="page-hero">
+        <div class="k">Spent on charging</div>
+        <h1 class="big" id="hist-spent">&ndash;</h1>
+      </div>
+      <div class="hist-stats" id="hist-stats"></div>
+      <div class="bars" id="bars"></div>
+      <div class="bars-ends" id="bars-ends"></div>
+      <div class="stack">
+        <div class="st-panel" id="hist-split" hidden></div>
+        <div id="sessions-list"></div>
+      </div>
+      <div class="attribution" id="osm-attribution-history" hidden>Location data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+    </div>
+  </div>
+
+  <!-- ============ ONE CHARGE ============ -->
+  <div class="panel" id="panel-session-detail">
+    <div class="page">
+      <div class="page-sky" aria-hidden="true"></div>
+      <div class="page-head sub">
+        <button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div style="flex:1; min-width:0;"><b id="detail-place"></b><span class="st-k" id="detail-when"></span></div>
+        <button class="chip glass" id="detail-receipt">Receipt</button>
+      </div>
+      <div id="session-detail-content"></div>
+      <div class="attribution" id="osm-attribution" hidden>Location data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+    </div>
+  </div>
+
+  <!-- ============ MONTH IN REVIEW ============ -->
+  <div class="panel" id="panel-month">
+    <div class="month-scene">
+      <img class="sky" data-sky-img alt="">
+      <div class="month-top"><div id="month-label" style="color:var(--sub)"></div><h1 class="big" id="month-big"><span class="grad" id="month-hero"></span></h1></div>
+      <div class="car"><img src="scene/car.webp" alt="White BYD Atto 3"><div class="car-tail" aria-hidden="true"></div></div>
+      <div class="st-head">
+        <button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div style="display:flex; align-items:center;">
+          <button class="cal-nav" id="month-prev" aria-label="Previous month"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+          <span id="month-name" style="font-weight:500; min-width:112px; text-align:center;"></span>
+          <button class="cal-nav" id="month-next" aria-label="Next month"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+        <button class="icon-btn" id="month-share" aria-label="Share month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m16 7-4-4-4 4"/><path d="M12 3v12"/></svg></button>
       </div>
     </div>
-    <div class="group">
-      <div class="group-header">Sessions</div>
-      <div class="card" id="sessions-list"></div>
-    </div>
-    <div class="note" id="osm-attribution-history" style="display:none; text-align:center;">
-      Location data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors
-    </div>
+    <div class="st-body" id="month-body"></div>
   </div>
 
   <!-- ============ SETTINGS ============ -->
   <div class="panel" id="panel-settings">
+    <div class="page">
+    <div class="page-sky" aria-hidden="true"></div>
+    <div class="page-head"><h2>Settings</h2></div>
     <div class="group">
-      <div class="group-header">Account</div>
+      <h3>Account</h3>
       <div class="card">
-        <div class="settings-row">
-          <label>Signed in as</label>
-          <span id="account-email" style="color:var(--text-secondary); font-size:14px;"></span>
-        </div>
+        <div class="settings-row"><span>Signed in as</span><span class="account" id="account-email"></span></div>
       </div>
-      <button class="btn btn-secondary" id="settings-logout-btn" style="width:100%; margin-top:10px;">Log out</button>
+      <button class="btn btn-secondary" id="settings-logout-btn">Log out</button>
     </div>
     <div id="settings-locked" class="lock-screen">
-      <div class="icon">🔒</div>
-      <p>Settings are admin-only. Ask an admin to make this change.</p>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <p>Only an admin can change settings.</p>
     </div>
     <div id="settings-form" style="display:none;">
       <div class="group">
-        <div class="group-header">Checking</div>
+        <h3>Charge limit</h3>
+        <div class="card">
+          <div class="settings-row"><label for="s-pct-enabled">Limit charging</label><input type="checkbox" id="s-pct-enabled"></div>
+          <div class="settings-row"><label for="s-stop-pct">Stop at %</label><input type="number" step="1" min="20" max="100" id="s-stop-pct"></div>
+          <div class="settings-row"><label for="s-restart-pct">Restart at %</label><input type="number" step="1" min="10" max="100" id="s-restart-pct"></div>
+        </div>
+        <div class="note">Restart must be lower than stop. The gap is what keeps the car from cycling on and off at the limit.</div>
+      </div>
+
+      <div class="group">
+        <h3>Charging window</h3>
+        <div class="card">
+          <div class="settings-row"><label for="s-window-enabled">Only charge during set times</label><input type="checkbox" id="s-window-enabled"></div>
+          <div class="settings-row"><label for="s-window-start">Start</label><input type="time" id="s-window-start"></div>
+          <div class="settings-row"><label for="s-window-end">End</label><input type="time" id="s-window-end"></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Electricity rates</h3>
+        <div class="card">
+          <div class="settings-row"><label for="s-home-rate">Home ($/kWh)</label><input type="number" step="0.01" min="0" id="s-home-rate"></div>
+          <div class="settings-row"><label for="s-public-rate">Public ($/kWh)</label><input type="number" step="0.01" min="0" id="s-public-rate"></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Home rate by time of day</h3>
+        <div class="card" id="rate-windows-list"></div>
+        <button class="btn btn-secondary" id="add-rate-window-btn">Add a time</button>
+        <div class="note">Any other hour uses the home rate above. A window can run past midnight, such as 22 to 6, and a charge that spans two rates is split between them.</div>
+      </div>
+
+      <div class="group" id="petrol-group" hidden>
+        <h3>Petrol comparison</h3>
+        <div class="card">
+          <div class="settings-row"><label for="s-petrol-price">Petrol price ($/L)</label><input type="number" step="0.01" min="0" id="s-petrol-price"></div>
+          <div class="settings-row"><label for="s-petrol-use">Petrol use (L/100 km)</label><input type="number" step="0.1" min="0" id="s-petrol-use"></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Chargers</h3>
+        <div class="card" id="chargers-list"></div>
+        <button class="btn btn-secondary" id="add-charger-btn">Add a charger</button>
+      </div>
+
+      <div class="group">
+        <h3>Home location</h3>
+        <div class="card">
+          <div class="settings-row"><label for="s-home-lat">Latitude</label><input type="number" step="0.000001" id="s-home-lat"></div>
+          <div class="settings-row"><label for="s-home-lng">Longitude</label><input type="number" step="0.000001" id="s-home-lng"></div>
+          <div class="settings-row"><label for="s-home-radius">Radius (m)</label><input type="number" step="1" min="10" id="s-home-radius"></div>
+        </div>
+        <button class="btn btn-secondary" id="use-location-btn">Use current location</button>
+      </div>
+
+      <div class="group">
+        <h3>Checking the car</h3>
         <div class="card">
           <div class="settings-row">
-            <label>Check interval</label>
+            <label for="s-interval">Check every</label>
             <select id="s-interval">
               <option value="0">Off</option>
               <option value="1">1 min</option>
@@ -482,82 +590,28 @@
             </select>
           </div>
         </div>
-        <div class="note">Off stops routine checks, but a charge already in progress keeps being tracked until it ends.</div>
-        <button class="btn btn-secondary locked" id="btn-full" style="width:100%; margin-top:10px;"><span class="btn-label">Full update from the car</span></button>
-      </div>
-
-      <div class="group">
-        <div class="group-header">Rates</div>
-        <div class="card">
-          <div class="settings-row"><label>Home default ($/kWh)</label><input type="number" step="0.01" min="0" id="s-home-rate"></div>
-          <div class="settings-row"><label>Public ($/kWh)</label><input type="number" step="0.01" min="0" id="s-public-rate"></div>
-        </div>
-      </div>
-
-      <div class="group">
-        <div class="group-header">Home rate windows</div>
-        <div class="card" id="rate-windows-list"></div>
-        <div class="btn-row" style="margin-top:10px;">
-          <button class="btn btn-secondary" id="add-rate-window-btn">+ Add window</button>
-        </div>
-        <div class="note">Hours not covered by a window use the home default rate above. A window can wrap past midnight, e.g. start 22, end 6. Cost is split across whichever windows a session actually spans.</div>
-      </div>
-
-      <div class="group">
-        <div class="group-header">Chargers</div>
-        <div class="card" id="chargers-list"></div>
-        <div class="btn-row" style="margin-top:10px;">
-          <button class="btn btn-secondary" id="add-charger-btn">+ Add charger</button>
-        </div>
-      </div>
-
-      <div class="group">
-        <div class="group-header">Home location</div>
-        <div class="card">
-          <div class="settings-row"><label>Latitude</label><input type="number" step="0.000001" id="s-home-lat"></div>
-          <div class="settings-row"><label>Longitude</label><input type="number" step="0.000001" id="s-home-lng"></div>
-          <div class="settings-row"><label>Radius (m)</label><input type="number" step="1" min="10" id="s-home-radius"></div>
-        </div>
-        <div class="btn-row" style="margin-top:10px;">
-          <button class="btn btn-secondary" id="use-location-btn">Use current location</button>
-        </div>
-      </div>
-
-      <div class="group">
-        <div class="group-header">Charging window</div>
-        <div class="card">
-          <div class="settings-row"><label>Only charge during set times</label><input type="checkbox" id="s-window-enabled"></div>
-          <div class="settings-row"><label>Start</label><input type="time" id="s-window-start"></div>
-          <div class="settings-row"><label>End</label><input type="time" id="s-window-end"></div>
-        </div>
-      </div>
-
-      <div class="group">
-        <div class="group-header">Stop at a battery %</div>
-        <div class="card">
-          <div class="settings-row"><label>Limit charging</label><input type="checkbox" id="s-pct-enabled"></div>
-          <div class="settings-row"><label>Stop at %</label><input type="number" step="1" min="20" max="100" id="s-stop-pct"></div>
-          <div class="settings-row"><label>Restart at %</label><input type="number" step="1" min="10" max="100" id="s-restart-pct"></div>
-        </div>
-        <div class="note">Restart must be lower than stop — it's the gap that stops the car cycling on and off right at the limit.</div>
+        <button class="btn btn-secondary locked" id="btn-full"><span class="btn-label">Full update from the car</span></button>
+        <div class="note">Off stops routine checks, but a charge in progress is still tracked until it ends.</div>
       </div>
 
       <div class="save-bar">
-        <button class="btn btn-primary" id="save-settings-btn" style="width:100%;">Save changes</button>
-        <div class="save-status" id="save-status"></div>
+        <button class="btn btn-primary" id="save-settings-btn">Save changes</button>
       </div>
+      <div class="save-status" id="save-status" role="status"></div>
+    </div>
     </div>
   </div>
+</div>
 
-  <!-- ============ SESSION DETAIL (its own screen, not an accordion) ============ -->
-  <div class="panel" id="panel-session-detail">
-    <button class="detail-back" id="detail-back-btn">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-      History
-    </button>
-    <div id="session-detail-content"></div>
-    <div class="note" id="osm-attribution" style="display:none; text-align:center;">
-      Location data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors
+<div class="receipt" id="receipt" role="dialog" aria-modal="true" aria-label="Charge receipt" hidden>
+  <div class="in">
+    <img class="bg" src="scene/dawn.webp" alt="">
+    <h2 id="receipt-title"></h2>
+    <img class="rcar" src="scene/car.webp" alt="White BYD Atto 3">
+    <div class="ticket" id="ticket"></div>
+    <div class="btn-pair">
+      <button class="btn btn-secondary" id="receipt-share">Share</button>
+      <button class="btn btn-primary" id="receipt-done">Done</button>
     </div>
   </div>
 </div>
@@ -577,19 +631,21 @@
   </button>
 </div>
 
-<div class="modal-backdrop" id="login-screen">
-  <div class="modal">
-    <h3>Atto 3</h3>
-    <p id="login-msg">Sign in to view your charging data.</p>
+<div id="login-screen">
+  <div class="login-in">
+    <div class="login-scene">
+      <img class="sky" data-sky-img alt="">
+      <h1><span class="grad">Atto 3</span></h1>
+      <div class="car"><img src="scene/car.webp" alt="White BYD Atto 3"><div class="car-tail" aria-hidden="true"></div></div>
+    </div>
     <!-- A real <form> (not just bare inputs) is what gets Safari/iOS to
          reliably offer "Save Password" / Face ID autofill afterwards. -->
-    <form id="login-form" autocomplete="on">
-      <input type="email" id="login-email" name="username" autocomplete="username" placeholder="Email" inputmode="email">
-      <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Password">
-      <div class="err" id="login-err"></div>
-      <div class="modal-buttons">
-        <button type="submit" class="modal-confirm" id="login-confirm" style="flex:1;">Log in</button>
-      </div>
+    <form id="login-form" class="st-panel" autocomplete="on">
+      <div style="font-weight:500">Sign in to see your charging</div>
+      <input type="email" id="login-email" name="username" autocomplete="username" placeholder="Email" aria-label="Email" inputmode="email">
+      <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+      <div class="err" id="login-err" role="alert"></div>
+      <button type="submit" class="btn btn-primary" id="login-confirm">Log in</button>
     </form>
   </div>
 </div>
@@ -607,13 +663,12 @@
       <button data-preset="this-year">This year</button>
       <button data-preset="all">All time</button>
     </div>
-    <div class="range-divider"><span>or pick dates</span></div>
-    <div class="calendar">
+        <div class="calendar">
       <div class="calendar-header">
         <button class="cal-nav" id="cal-prev" aria-label="Previous month">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </button>
-        <div id="cal-month-label">October 2026</div>
+        <div id="cal-month-label"></div>
         <button class="cal-nav" id="cal-next" aria-label="Next month">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         </button>
@@ -622,8 +677,8 @@
       <div class="calendar-grid" id="calendar-grid"></div>
     </div>
     <div class="modal-buttons">
-      <button class="modal-cancel" id="range-cancel">Cancel</button>
-      <button class="modal-confirm" id="range-apply">Apply</button>
+      <button class="btn btn-secondary" id="range-cancel">Cancel</button>
+      <button class="btn btn-primary" id="range-apply">Apply</button>
     </div>
   </div>
 </div>
@@ -662,7 +717,7 @@ async function fn(name, body) {
 // app stuck quietly failing every request.
 function onSessionExpired() {
   clearSession();
-  showLoginScreen('Session expired — please log in again.');
+  showLoginScreen('Your session expired. Please log in again.');
 }
 
 const fmtMoney = (n) => n == null ? '—' : `$${Number(n).toFixed(2)}`;
@@ -688,12 +743,9 @@ function toast(msg) {
 document.querySelectorAll('.tab-bar-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-bar-btn').forEach(b => b.classList.toggle('active', b === btn));
-    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    document.getElementById(`panel-${btn.dataset.tab}`).classList.add('active');
-    document.body.classList.toggle('on-status', btn.dataset.tab === 'status');
-    applySky();
-    window.scrollTo(0, 0);
-    if (btn.dataset.tab === 'history' && allSessions.length === 0) loadHistory();
+    pageStack.length = 0;
+    showPanel(`panel-${btn.dataset.tab}`, { back: true });
+    if (btn.dataset.tab === 'history') loadHistory(); // cheap, and a charge may have finished since
   });
 });
 
@@ -842,6 +894,9 @@ let recentCharges = [];      // closed sessions, newest first -- feeds the estim
 let recentLoadedAt = 0;
 let wasCharging = null;      // null until the first render, so opening the app mid-charge doesn't replay the plug-in moment
 let countUpFrame = null;
+let lastSettings = {};       // also read by the petrol comparison and the rate editor
+let lastRender = null;       // what the Status screen was last drawn from, so a drag can redraw it instantly
+let pendingLimit = null;     // a limit being dragged, not saved yet
 
 async function loadStatus() {
   try {
@@ -853,7 +908,8 @@ async function loadStatus() {
     const snap = snaps[0] || null, settings = settingsRows[0] || {}, open = openSessions[0] || null;
     // Closed charges only change when one ends, so don't re-pull them every 30s.
     const justEnded = wasCharging && !(snap && snap.is_charging);
-    if (justEnded || Date.now() - recentLoadedAt > 5 * 60000) await loadRecentCharges();
+    lastSettings = settings;
+    if (justEnded || Date.now() - recentLoadedAt > 5 * 60000) { await loadRecentCharges(); maybeShowReceipt(); }
     await renderStatus(snap, settings, open);
   } catch (err) {
     console.error('status load failed', err);
@@ -863,7 +919,7 @@ async function loadStatus() {
 // Kept separate so a failure here only costs the estimates, never the status itself.
 async function loadRecentCharges() {
   try {
-    recentCharges = await sb('charging_sessions_public?ended_at=not.is.null&select=started_at,ended_at,start_pct,end_pct,energy_added_kwh,kwh_drawn,cost,location_type,km_since_last_charge&order=started_at.desc&limit=60');
+    recentCharges = await sb('charging_sessions_public?ended_at=not.is.null&select=*&order=started_at.desc&limit=60');
     recentLoadedAt = Date.now();
   } catch (err) { console.error('recent charges load failed', err); }
 }
@@ -909,13 +965,12 @@ async function updateSky() {
 }
 function applySky() {
   const sky = forcedSky || (isRaining ? 'rain' : skyForTime(new Date()));
-  const onStatus = document.body.classList.contains('on-status');
-  const barColour = !onStatus ? '#F5F6F7' : sky === 'day' ? '#5E9BD0' : '#0B0D11';
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = barColour; });
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = sky === 'day' ? '#5E9BD0' : '#0B0D11'; });
   if (sky === currentSky) return;
   currentSky = sky;
   document.body.dataset.sky = sky;
-  document.getElementById('sky').src = `scene/${sky}.webp`;
+  document.querySelectorAll('[data-sky-img]').forEach(img => { img.src = `scene/${sky}.webp`; });
+  document.body.style.setProperty('--sky-img', `url(scene/${sky}.webp)`);
   const rain = document.getElementById('rain');
   rain.hidden = sky !== 'rain';
   rain.innerHTML = sky !== 'rain' ? '' : Array.from({ length: 70 }, () => {
@@ -983,35 +1038,41 @@ function playPlugIn(pct) {
 }
 
 async function renderStatus(snap, settings, openSession) {
+  const charging = !!(snap && snap.is_charging);
+  const pct = snap && snap.battery_pct != null ? Number(snap.battery_pct) : null;
+  // Fetch before touching the page, so a slow reply never leaves half the
+  // old state showing next to half the new one.
+  const energy = charging && openSession ? await openSessionEnergy(openSession, pct, settings) : { kwh: null, points: [] };
+  if (charging && wasCharging === false) playPlugIn(pct);
+  wasCharging = charging;
+  lastRender = { snap, settings, session: openSession, pct, charging, energy };
+  drawStatus();
+}
+
+function drawStatus() {
+  const { snap, settings, session, pct, charging, energy } = lastRender;
   const panel = document.getElementById('panel-status');
-  const label = document.getElementById('status-label');
   const detail = document.getElementById('st-detail');
   const btn = document.getElementById('btn-session');
 
-  const charging = !!(snap && snap.is_charging);
   const starting = !!settings.start_requested_at && !charging
     && (!settings.fast_until || new Date(settings.fast_until).getTime() > Date.now());
-  const pct = snap && snap.battery_pct != null ? Number(snap.battery_pct) : null;
+  const place = session && session.location_type;
+  const fast = charging && Number(snap.charging_power_kw) >= 10; // no home socket gets near this
   const limitOn = settings.pct_limit_enabled && settings.auto_stop_at_pct != null;
-  const limit = limitOn ? Number(settings.auto_stop_at_pct) : 100;
+  const limit = pendingLimit ?? (limitOn ? Number(settings.auto_stop_at_pct) : 100);
   // Already past the limit? Then the only place left to charge to is full.
   const target = pct != null && pct >= limit ? 100 : limit;
   const avg = homeChargeAverages(settings);
 
-  // Fetch before touching the page, so a slow reply never leaves half the
-  // old state showing next to half the new one.
-  let kwhSoFar = null;
-  if (charging && openSession) kwhSoFar = await openSessionKwh(openSession, pct, settings);
-
   panel.classList.toggle('st-charging', charging);
   panel.classList.toggle('st-starting', starting);
-  if (charging && wasCharging === false) playPlugIn(pct);
+  panel.classList.toggle('st-public', charging && (place === 'public' || fast));
+  panel.classList.toggle('st-fast', fast);
   if (!countUpFrame) setBigPct(pct);
-  wasCharging = charging;
 
-  const place = openSession && openSession.location_type;
-  label.textContent = !snap ? 'No data yet' : starting ? 'Starting'
-    : charging ? (place === 'home' ? 'Charging at home' : place === 'public' ? 'Public charger' : 'Charging')
+  document.getElementById('status-label').textContent = !snap ? 'No data yet' : starting ? 'Starting'
+    : fast ? 'Fast charging' : charging ? (place === 'home' ? 'Charging at home' : place === 'public' ? 'Public charger' : 'Charging')
     : pct === 100 ? 'Fully charged' : 'Not charging';
   document.getElementById('status-sub').textContent = snap ? `Updated ${freshness(snap.recorded_at)}` : '';
   document.getElementById('st-range').textContent = snap && snap.range_km != null ? `${Math.round(snap.range_km)} km range` : '';
@@ -1020,25 +1081,31 @@ async function renderStatus(snap, settings, openSession) {
   document.getElementById('strip-fill').style.width = `${at}%`;
   document.getElementById('strip-dot').style.left = `${at}%`;
   document.getElementById('strip-to').style.width = charging ? `${target}%` : '0%';
-  const pill = document.getElementById('strip-limit');
-  pill.hidden = !limitOn;
+  const pill = document.getElementById('strip-limit'), slider = document.getElementById('limit-input');
+  slider.hidden = !snap || !isAdmin();
+  pill.hidden = slider.hidden && !limitOn;
   pill.textContent = `${Math.round(limit)}%`;
   pill.style.left = `calc(${limit}% - ${(limit * 0.48).toFixed(1)}px)`; // slides from flush-left at 0 to flush-right at 100
+  if (pendingLimit == null) slider.value = limit;
 
   if (!snap) detail.innerHTML = '<div class="st-note" style="margin:0">Nothing recorded from the car yet.</div>';
   else if (starting) detail.innerHTML = bigBlock('Start sent', 'Waiting') + '<div class="st-note">Confirming with the car. This can take a minute.</div>';
-  else if (charging) detail.innerHTML = chargingHtml(snap, settings, openSession, pct, target, avg, kwhSoFar);
+  else if (charging) detail.innerHTML = chargingHtml({ snap, settings, session, pct, target, avg, energy, fast });
   else detail.innerHTML = idleHtml(settings, pct, target, avg);
 
+  const confirming = pendingLimit != null;
+  document.getElementById('limit-confirm').hidden = !confirming;
+  document.getElementById('st-panel').classList.toggle('confirming', confirming);
+  document.querySelector('#limit-save .btn-label').textContent = pendingLimit === 100 ? 'No limit' : `Stop at ${pendingLimit}%`;
   // No point offering to start a charge that's already starting, already
   // happening, or has nowhere left to go.
-  btn.hidden = !snap || starting || charging || pct === 100;
-  btn.style.display = btn.hidden ? 'none' : 'flex';
-  document.getElementById('st-panel').hidden = !detail.innerHTML && btn.hidden;
+  btn.hidden = confirming || !snap || starting || charging || pct === 100;
+  document.getElementById('st-panel').hidden = !detail.innerHTML && btn.hidden && !confirming;
   renderTiles(charging);
 }
 
-function chargingHtml(snap, settings, session, pct, target, avg, kwhSoFar) {
+function chargingHtml({ snap, settings, session, pct, target, avg, energy, fast }) {
+  const kwhSoFar = energy.kwh;
   const place = session ? session.location_type : null;
   const power = Number(snap.charging_power_kw) || null;
   const kwhLeft = pct != null ? (target - pct) * avg.kwhPerPct : null;
@@ -1054,16 +1121,31 @@ function chargingHtml(snap, settings, session, pct, target, avg, kwhSoFar) {
 
   const start = session && session.start_pct != null ? Math.round(Number(session.start_pct)) : null;
   let progress = '';
-  if (start != null && pct != null && target > start) {
+  if (start != null && pct != null && target > start && fast) progress = powerCurve(energy.points, start, pct, target, power);
+  if (start != null && pct != null && target > start && !progress) {
     const n = Math.round(target) - start;
     const now = Math.max(0, Math.min(n - 1, Math.round(pct) - start - 1));
     progress = `<div class="st-ticks ${n <= 45 ? 'few' : ''}" role="img" aria-label="${Math.round(pct)}% now, started at ${start}%, heading for ${target}%">`
       + Array.from({ length: n }, (_, i) => `<i class="${i === now ? 'now' : i < now ? 'on' : ''}" style="height:${n > 1 ? Math.round(16 + 40 * i / (n - 1)) : 56}px"></i>`).join('')
-      + `</div><div class="st-ends"><span><b>${start}%</b> ${fmtTime(session.started_at)}</span><span><b>${target}%</b> ${readyAt ? fmtTime(readyAt) : ''}</span></div>`;
+      + '</div>';
   }
+  if (progress) progress += `<div class="st-ends"><span><b>${start}%</b> ${fmtTime(session.started_at)}</span><span><b>${target}%</b> ${readyAt ? fmtTime(readyAt) : ''}</span></div>`;
   return `<div class="st-split">${bigBlock(`${target}% in`, fmtHM(readyAt ? (readyAt - Date.now()) / 60000 : null))}${bigBlock('Power', power ? `${power.toFixed(power < 10 ? 1 : 0)}<small>kW</small>` : '&ndash;')}</div>`
     + progress
     + `<div class="st-stats">${statBlock('Cost so far', soFar == null ? '&ndash;' : fmtMoney(soFar))}${statBlock(`By ${target}%`, soFar == null || rest == null ? '&ndash;' : fmtMoney(soFar + rest))}${statBlock('Added', kwhSoFar == null ? '&ndash;' : kwhSoFar.toFixed(1), kwhSoFar == null ? '' : 'kWh')}</div>`;
+}
+
+// Fast charging: the real power readings so far against battery %, then a
+// dotted line on to the target at the current power (what the estimate assumes).
+function powerCurve(points, start, pct, target, power) {
+  const pts = (points || []).filter(p => p.charging_power_kw != null && p.battery_pct != null).map(p => [Number(p.battery_pct), Number(p.charging_power_kw)]);
+  if (pts.length < 2 || !power) return '';
+  const top = Math.max(...pts.map(p => p[1])) * 1.08, X = (v) => (v - start) / (target - start) * 316, Y = (k) => 54 - k / top * 48;
+  pts.push([pct, power]);
+  const d = 'M' + pts.map(p => `${X(Math.max(start, p[0])).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' L'), x = X(pct).toFixed(1), y = Y(power).toFixed(1);
+  return `<svg class="st-power" viewBox="0 0 316 56" preserveAspectRatio="none" role="img" aria-label="${Math.round(power)} kilowatts at ${Math.round(pct)}%">
+    <path d="${d} L${x} 56 L0 56 Z" fill="var(--live)" fill-opacity=".28"/><path d="M${x} ${y} L316 ${y}" stroke="var(--sub)" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="var(--live)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="6" fill="#FFFFFF"/></svg>`;
 }
 
 function idleHtml(settings, pct, target, avg) {
@@ -1074,7 +1156,8 @@ function idleHtml(settings, pct, target, avg) {
   const last = recentCharges.find(s => Number(s.end_pct) - Number(s.start_pct) >= 2) || recentCharges[0];
   if (!last) return '';
   return `<div class="st-split">${bigBlock('Last charge', fmtMoney(last.cost))}${bigBlock('Added', last.energy_added_kwh == null ? '&ndash;' : `${Number(last.energy_added_kwh).toFixed(1)}<small>kWh</small>`)}</div>
-    <div class="st-note">${fmtPct(last.start_pct)} to ${fmtPct(last.end_pct)}, finished ${fmtDateTime(last.ended_at)}</div>`;
+    <div class="st-note">${fmtPct(last.start_pct)} to ${fmtPct(last.end_pct)}, finished ${fmtDateTime(last.ended_at)}</div>
+    <button class="btn btn-secondary" data-receipt="${last.id}" style="margin-top:16px">See receipt</button>`;
 }
 
 function renderTiles(charging) {
@@ -1086,11 +1169,15 @@ function renderTiles(charging) {
   const sum = computeSummary(recentCharges, month.start, month.end);
   document.getElementById('tile-month-k').textContent = new Date().toLocaleDateString(undefined, { month: 'long' });
   document.getElementById('tile-month').textContent = fmtMoney(sum.totalSpent);
-  document.getElementById('tile-per100').textContent = sum.costPerKm == null ? '–' : fmtMoney(sum.costPerKm * 100);
+  const petrol = petrolCost(sum.totalKm), saved = petrol != null ? petrol - sum.totalSpent : null;
+  document.getElementById('tile-2-k').textContent = saved > 0 ? 'Saved vs petrol' : 'Per 100 km';
+  document.getElementById('tile-2').textContent = saved > 0 ? fmtMoney(saved) : sum.costPerKm == null ? '–' : fmtMoney(sum.costPerKm * 100);
 }
-document.querySelectorAll('.st-tile').forEach(t => t.addEventListener('click', () => {
-  document.querySelector(`.tab-bar-btn[data-tab="${t.dataset.goto}"]`).click();
-}));
+document.querySelectorAll('[data-open-month]').forEach(t => t.addEventListener('click', () => openMonth(new Date())));
+document.getElementById('st-detail').addEventListener('click', e => {
+  const b = e.target.closest('[data-receipt]');
+  if (b) showReceipt(recentCharges.find(s => s.id === Number(b.dataset.receipt)));
+});
 
 // Trapezoidal integration of charging_power_kw across a session's snapshots,
 // holding the last known power flat through to "now" for the trailing gap
@@ -1119,18 +1206,53 @@ function integrateEnergyKwh(snapshots, nowMs) {
   return totalKwh;
 }
 
-async function openSessionKwh(session, pct, settings) {
+async function openSessionEnergy(session, pct, settings) {
+  let points = [];
   try {
-    const snapshots = await sb(`vehicle_snapshots_public?select=recorded_at,charging_power_kw&recorded_at=gte.${encodeURIComponent(session.started_at)}&order=recorded_at.asc`);
-    const kwh = integrateEnergyKwh(snapshots, Date.now());
-    if (kwh != null) return kwh;
+    points = await sb(`vehicle_snapshots_public?select=recorded_at,charging_power_kw,battery_pct&recorded_at=gte.${encodeURIComponent(session.started_at)}&order=recorded_at.asc`);
+    const kwh = integrateEnergyKwh(points, Date.now());
+    if (kwh != null) return { kwh, points };
   } catch (err) { console.error('energy integration fetch failed', err); }
   // Not enough power-reading history yet (e.g. seconds into a brand new
   // session) -- fall back to the cruder %-delta estimate rather than
   // showing nothing.
-  if (pct == null || session.start_pct == null || !settings.battery_capacity_kwh) return null;
-  return (pct - Number(session.start_pct)) / 100 * Number(settings.battery_capacity_kwh);
+  if (pct == null || session.start_pct == null || !settings.battery_capacity_kwh) return { kwh: null, points };
+  return { kwh: (pct - Number(session.start_pct)) / 100 * Number(settings.battery_capacity_kwh), points };
 }
+
+// ---- Drag the limit --------------------------------------------
+// Dragging only previews the time and cost. Nothing is saved until it's
+// confirmed, because the scheduler acts on this: it will stop the car.
+function dragLimit(value) {
+  if (!lastRender) return;
+  const { pct, charging } = lastRender;
+  // While charging, a limit at or below the current % would stop it on the spot. Stopping isn't what this is for.
+  const floor = charging && pct != null ? Math.min(100, Math.ceil((pct + 1) / 5) * 5) : 20;
+  pendingLimit = Math.min(100, Math.max(floor, value));
+  document.getElementById('limit-input').value = pendingLimit;
+  drawStatus();
+}
+document.getElementById('limit-input').addEventListener('input', e => dragLimit(Number(e.target.value)));
+document.getElementById('limit-cancel').addEventListener('click', () => { pendingLimit = null; drawStatus(); });
+document.getElementById('limit-save').addEventListener('click', () => {
+  const limit = pendingLimit, s = lastRender.settings;
+  let change = { pct_limit_enabled: false };
+  if (limit < 100) {
+    // Without a lower restart level the scheduler would restart the car the
+    // moment it stopped it, over and over. Keep a sensible gap.
+    const restart = s.restart_at_pct != null && Number(s.restart_at_pct) < limit ? Number(s.restart_at_pct) : Math.max(10, limit - 10);
+    change = { pct_limit_enabled: true, auto_stop_at_pct: limit, restart_at_pct: restart };
+  }
+  const btn = document.getElementById('limit-save');
+  btn.disabled = true;
+  fn('edit-settings', change).then(async r => {
+    if (!r.ok) { toast(r.data.error || 'Could not save the limit.'); return; }
+    pendingLimit = null;
+    toast(limit === 100 ? 'Limit removed' : `Will stop at ${limit}%`);
+    await loadStatus();
+    if (isAdmin()) loadSettingsForm();
+  }).catch(() => toast('Could not save the limit.')).finally(() => { btn.disabled = false; });
+});
 
 async function runWithButton(btn, label, task) {
   const labelEl = btn.querySelector('.btn-label') || btn;
@@ -1171,7 +1293,7 @@ document.getElementById('refresh-btn').addEventListener('click', async () => {
       if (r.ok) {
         await new Promise(res => setTimeout(res, 15000));
       } else {
-        toast('Could not reach the car -- showing the last recorded data.');
+        toast('Could not reach the car. Showing the last reading.');
       }
     }
     await loadStatus();
@@ -1191,7 +1313,7 @@ document.getElementById('btn-session').addEventListener('click', async () => {
   runWithButton(document.getElementById('btn-session'), 'Starting…', async () => {
     const r = await fn('control-charge', { action: 'start' });
     if (!r.ok || !r.data.triggered) { toast('Could not send the start command.'); return; }
-    toast('Starting — this can take a minute to confirm.');
+    toast('Starting. This can take a minute to confirm.');
     await new Promise(res => setTimeout(res, 15000));
     await loadStatus();
   });
@@ -1273,29 +1395,100 @@ function computeSummary(sessions, rangeStart, rangeEnd) {
 async function loadHistory() {
   try {
     allSessions = await sb('charging_sessions_public?select=*&order=started_at.desc&limit=500');
-    if (!selectedRange) selectedRange = computePreset('this-week');
+    if (!selectedRange) selectedRange = computePreset('this-month');
     applyRange();
   } catch (err) {
     console.error('history load failed', err);
+    if (!allSessions.length) document.getElementById('sessions-list').innerHTML = '<div class="empty-state">Could not load your charges. Check your connection, then open History again.</div>';
   }
 }
+
+let rangeSessions = [];      // what the list and bars are showing, newest first
+let selectedId = null;
+
+const placeOf = (s) => s.location_type === 'home' || s.location_type === 'public' ? s.location_type : null;
+const placeClass = (s) => placeOf(s) ? `is-${placeOf(s)}` : '';
+const placeName = (s) => ({ home: 'Home', public: 'Public charger' })[s.location_type] || 'Unknown place';
+const needsRate = (s) => !!s.ended_at && s.rate_confirmed === false;
 
 function applyRange() {
   const { start, end, label } = selectedRange;
   const rangeEnd = end < new Date() ? end : new Date();
-  const inRange = allSessions.filter(s => sessionOverlapFraction(s, start, rangeEnd) > 0);
-  const summary = computeSummary(inRange, start, rangeEnd);
+  rangeSessions = allSessions.filter(s => sessionOverlapFraction(s, start, rangeEnd) > 0)
+    .sort((a, b) => new Date(b.started_at) - new Date(a.started_at));
+  const sum = computeSummary(rangeSessions, start, rangeEnd);
+  if (!rangeSessions.some(s => s.id === selectedId)) selectedId = rangeSessions[0]?.id ?? null;
 
   document.getElementById('range-btn-label').textContent = label;
-  document.getElementById('hist-spent').textContent = fmtMoney(summary.totalSpent);
-  document.getElementById('hist-spent-sub').textContent = summary.totalCharges
-    ? `${summary.totalCharges} charge${summary.totalCharges === 1 ? '' : 's'}` : 'No charges in this period';
-  document.getElementById('hist-kwh').textContent = fmtKwh(summary.totalKwh);
-  document.getElementById('hist-km').textContent = fmtKm(summary.totalKm);
-  document.getElementById('hist-per-km').textContent = summary.costPerKm != null ? `${(summary.costPerKm * 100).toFixed(1)}¢` : '—';
-
-  renderSessionsList(inRange.slice().sort((a, b) => new Date(b.started_at) - new Date(a.started_at)));
+  document.getElementById('hist-spent').textContent = fmtMoney(sum.totalSpent);
+  document.getElementById('hist-stats').innerHTML = statBlock('Added', Math.round(sum.totalKwh), 'kWh')
+    + statBlock('Driven', Math.round(sum.totalKm).toLocaleString(), 'km')
+    + statBlock('Per 100 km', sum.costPerKm == null ? '&ndash;' : fmtMoney(sum.costPerKm * 100));
+  renderBars();
+  renderSplit();
+  renderSessionsList();
 }
+
+// One bar per charge, oldest on the left. Past a month's worth they'd be
+// slivers, so longer ranges get a bar per month that opens that month.
+function renderBars() {
+  const box = document.getElementById('bars'), ends = document.getElementById('bars-ends');
+  const old = rangeSessions.slice().reverse();
+  let bars;
+  if (old.length > 31) {
+    const months = new Map();
+    old.forEach(s => {
+      const d = new Date(s.started_at), key = d.getFullYear() * 12 + d.getMonth();
+      const m = months.get(key) || { key, cost: 0, cls: 'is-home', on: false, name: d.toLocaleDateString(undefined, { month: 'short' }), title: d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) };
+      m.cost += Number(s.cost) || 0;
+      months.set(key, m);
+    });
+    bars = [...months.values()].map(m => ({ ...m, data: `data-month="${m.key}"`, on: true }));
+  } else {
+    bars = old.map(s => ({ cost: Number(s.cost) || 0, cls: placeClass(s), on: s.id === selectedId, data: `data-id="${s.id}"`, name: fmtDate(s.started_at), title: `${fmtDate(s.started_at)}, ${placeName(s)}` }));
+  }
+  const top = Math.max(...bars.map(b => b.cost), 0.01), few = bars.length <= 6;
+  box.hidden = ends.hidden = !bars.length;
+  box.classList.toggle('many', bars.length > 10);
+  box.innerHTML = bars.map(b => `<button class="bar ${b.cls} ${b.on ? 'on' : ''}" ${b.data} aria-label="${b.title}, ${fmtMoney(b.cost)}">${few || (b.on && bars.length <= 31 && !b.key) ? `<span>${fmtMoney(b.cost)}</span>` : ''}<i style="height:${Math.max(4, Math.round(b.cost / top * 156))}px"></i></button>`).join('');
+  ends.innerHTML = bars.length > 1 ? `<span>${bars[0].name}</span><span>${bars[bars.length - 1].name}</span>` : bars.length ? `<span>${bars[0].name}</span>` : '';
+}
+document.getElementById('bars').addEventListener('click', e => {
+  const bar = e.target.closest('.bar');
+  if (!bar) return;
+  if (bar.dataset.month) {
+    const y = Math.floor(bar.dataset.month / 12), m = bar.dataset.month % 12;
+    selectedRange = monthRange(new Date(y, m, 1));
+    applyRange();
+    return;
+  }
+  selectedId = Number(bar.dataset.id);
+  renderBars();
+  document.querySelectorAll('.ses').forEach(r => r.classList.toggle('on', Number(r.dataset.id) === selectedId));
+});
+
+function monthRange(d) {
+  const start = startOfMonth(d), end = new Date(start); end.setMonth(end.getMonth() + 1);
+  return { start, end, label: start.toLocaleDateString(undefined, { month: 'long', year: start.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) };
+}
+
+// Only worth the space when the range has both kinds of charge in it.
+function renderSplit() {
+  const el = document.getElementById('hist-split');
+  const tot = (f, p) => rangeSessions.filter(s => !p || s.location_type === p).reduce((t, s) => t + (Number(s[f]) || 0), 0);
+  const kwh = tot('energy_added_kwh', 'home') + tot('energy_added_kwh', 'public'), cost = tot('cost', 'home') + tot('cost', 'public');
+  const e = kwh ? Math.round(tot('energy_added_kwh', 'public') / kwh * 100) : 0, c = cost ? Math.round(tot('cost', 'public') / cost * 100) : 0;
+  el.hidden = !(e > 0 && e < 100);
+  if (el.hidden) return;
+  const bar = (k, p) => `<div class="share"><span>${k}</span><div class="bar2"><i style="width:${100 - p}%;background:var(--home)"></i><i style="flex:1;background:var(--public)"></i></div><span>${p}%</span></div>`;
+  el.innerHTML = `<div style="font-weight:500">Public: ${e}% of energy, ${c}% of spend</div>${bar('Energy', e)}${bar('Spend', c)}
+    <div class="legend"><span><i class="dot home"></i>Home</span><span><i class="dot public"></i>Public</span></div>`;
+}
+
+const ringSvg = (s) => {
+  const a = Number(s.start_pct) || 0, b = s.end_pct == null ? a : Number(s.end_pct);
+  return `<svg class="ring" viewBox="0 0 36 36" fill="none" stroke-width="3" aria-hidden="true"><circle cx="18" cy="18" r="15" stroke="var(--track)" stroke-opacity=".6"/><circle cx="18" cy="18" r="15" stroke="var(--c)" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.max(1, b - a)} 100" stroke-dashoffset="${-a}" transform="rotate(-90 18 18)"/></svg>`;
+};
 
 // ---- Range picker modal: presets apply immediately, calendar stages a
 // custom pick that only commits on "Apply". ----
@@ -1382,112 +1575,357 @@ document.getElementById('range-apply').addEventListener('click', () => {
   closeRangeModal();
 });
 
-async function renderSessionsList(sessions) {
-  const list = document.getElementById('sessions-list');
-  const attribution = document.getElementById('osm-attribution-history');
-  if (sessions.length === 0) {
-    list.innerHTML = `<div class="empty-state">No charging sessions in this period.</div>`;
-    attribution.style.display = 'none';
+async function renderSessionsList() {
+  const list = document.getElementById('sessions-list'), attribution = document.getElementById('osm-attribution-history');
+  const sessions = rangeSessions;
+  attribution.hidden = true;
+  if (!sessions.length) { list.innerHTML = '<div class="empty-state">No charges in this period.</div>'; return; }
+  list.innerHTML = sessions.map(s => `
+    <button class="ses ${placeClass(s)} ${s.id === selectedId ? 'on' : ''}" data-id="${s.id}">
+      ${ringSvg(s)}
+      <span class="mid"><b data-place="${s.id}">${placeName(s)}</b><span class="st-k">${fmtDate(s.started_at)}, ${fmtPct(s.start_pct)} to ${s.ended_at ? fmtPct(s.end_pct) : 'now'}</span></span>
+      <span class="end"><b>${s.ended_at ? fmtMoney(s.cost) : 'Charging'}</b><span class="st-k ${needsRate(s) ? 'check' : ''}">${needsRate(s) ? 'Confirm rate' : fmtKwh(s.energy_added_kwh)}</span></span>
+    </button>`).join('');
+
+  // Home is just "Home"; anywhere else is worth naming. One batched lookup.
+  const away = sessions.filter(s => s.location_type !== 'home').map(s => s.id).slice(0, 50);
+  if (!away.length) return;
+  try {
+    const r = await fn('read-protected', { what: 'sessions', session_ids: away });
+    if (!r.ok || sessions !== rangeSessions) return;
+    Object.entries(r.data.sessions || {}).forEach(([id, loc]) => {
+      const el = list.querySelector(`[data-place="${Number(id)}"]`);
+      if (el && loc?.location_label) { el.textContent = loc.location_label; attribution.hidden = false; }
+    });
+  } catch (err) { console.error('location fetch failed', err); }
+}
+document.getElementById('sessions-list').addEventListener('click', e => {
+  const row = e.target.closest('.ses');
+  if (row) showSessionDetail(allSessions.find(s => s.id === Number(row.dataset.id)));
+});
+
+// ============================================================
+// Moving between screens
+// ============================================================
+// Pages opened from a tab (one charge, month in review) stack on top of it;
+// back returns to whatever opened them, at the same scroll position.
+const pageStack = [];
+function showPanel(id, { back = false } = {}) {
+  const current = document.querySelector('.panel.active');
+  if (!back && current && current.id !== id) pageStack.push({ id: current.id, y: window.scrollY });
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => {
+  const prev = pageStack.pop() || { id: 'panel-status', y: 0 };
+  showPanel(prev.id, { back: true });
+  window.scrollTo(0, prev.y);
+}));
+
+// ============================================================
+// ONE CHARGE
+// ============================================================
+let detailSession = null, detailCents = 0, detailPlace = null, detailEditing = false;
+const sessionRate = (s) => s.electricity_rate != null ? Number(s.electricity_rate) : null;
+const billedKwh = (s) => Number(s.kwh_drawn ?? s.energy_added_kwh) || 0;
+const fmtDuration = (a, b) => { const m = Math.round((new Date(b) - new Date(a)) / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function showSessionDetail(s) {
+  if (!s) return;
+  detailSession = s;
+  detailEditing = needsRate(s) && isAdmin();
+  detailPlace = placeOf(s);
+  detailCents = Math.round((sessionRate(s) ?? Number(lastSettings.public_rate_per_kwh) ?? 0) * 100);
+  document.getElementById('detail-place').textContent = placeName(s);
+  document.getElementById('osm-attribution').hidden = true;
+  document.getElementById('detail-receipt').hidden = !s.ended_at;
+  const sameDay = s.ended_at && fmtDate(s.started_at) === fmtDate(s.ended_at);
+  document.getElementById('detail-when').textContent = s.ended_at
+    ? `${fmtDate(s.started_at)}, ${fmtTime(s.started_at)} to ${sameDay ? '' : fmtDate(s.ended_at) + ', '}${fmtTime(s.ended_at)}` : `Started ${fmtDateTime(s.started_at)}`;
+  const row = (k, v) => v == null ? '' : `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  document.getElementById('session-detail-content').innerHTML = `
+    <div class="page-hero"><div class="k">This charge ${s.ended_at ? 'cost' : 'is still going'}</div><h1 class="big" id="detail-cost">${s.ended_at ? fmtMoney(s.cost) : '&ndash;'}</h1></div>
+    <div class="curve ${placeClass(s) || 'is-home'}" id="detail-curve"></div>
+    <div class="stack">
+      <div class="st-panel" id="detail-rate" ${s.ended_at ? '' : 'hidden'}></div>
+      <div class="st-panel rows">
+        ${row('Battery', `${fmtPct(s.start_pct)} to ${s.ended_at ? fmtPct(s.end_pct) : 'now'}`)}
+        ${row('Energy added', s.energy_added_kwh == null ? null : fmtKwh(s.energy_added_kwh))}
+        ${row('Drawn from the wall', s.kwh_drawn == null ? null : fmtKwh(s.kwh_drawn))}
+        ${row('Charger efficiency', s.charge_efficiency == null ? null : `${Math.round(s.charge_efficiency * 100)}%`)}
+        ${row('Time', s.ended_at ? fmtDuration(s.started_at, s.ended_at) : null)}
+        ${row('Driven since last charge', s.km_since_last_charge == null ? null : fmtKm(s.km_since_last_charge))}
+        ${row('Odometer', s.start_odometer_km == null ? null : `${Math.round(s.start_odometer_km).toLocaleString()} km`)}
+        ${row('Charger', s.charger_name ? esc(s.charger_name) : null)}
+        <div class="row" id="detail-location-row" hidden><span class="k">Location</span><span class="v" id="detail-location"></span></div>
+      </div>
+    </div>`;
+  renderRatePanel();
+  showPanel('panel-session-detail');
+  loadDetailCurve(s);
+  loadDetailLocation(s);
+}
+
+async function loadDetailLocation(s) {
+  try {
+    const r = await fn('read-protected', { what: 'sessions', session_ids: [s.id] });
+    if (!r.ok || detailSession !== s) return;
+    const loc = r.data.sessions?.[s.id];
+    // Prefer the readable label, falling back to coordinates for charges recorded before that existed.
+    const text = loc?.location_label || (loc && loc.start_latitude != null ? `${loc.start_latitude.toFixed(5)}, ${loc.start_longitude.toFixed(5)}` : null);
+    if (!text) return;
+    document.getElementById('detail-location').textContent = text;
+    document.getElementById('detail-location-row').hidden = false;
+    document.getElementById('osm-attribution').hidden = !loc.location_label;
+  } catch (err) { console.error('location fetch failed', err); }
+}
+
+async function loadDetailCurve(s) {
+  const box = document.getElementById('detail-curve');
+  let pts = [];
+  try {
+    const to = s.ended_at ? `&recorded_at=lte.${encodeURIComponent(s.ended_at)}` : '';
+    pts = await sb(`vehicle_snapshots_public?select=recorded_at,charging_power_kw&charging_power_kw=not.is.null&recorded_at=gte.${encodeURIComponent(s.started_at)}${to}&order=recorded_at.asc`);
+  } catch (err) { console.error('power curve failed', err); }
+  if (detailSession !== s || !box) return;
+  pts = pts.map(p => [new Date(p.recorded_at).getTime(), Number(p.charging_power_kw)]).filter(p => p[1] > 0);
+  if (pts.length < 3) { box.hidden = true; return; }
+  // Average neighbours down to about 60 points so a 20-hour charge draws as a line, not a comb.
+  const size = Math.ceil(pts.length / 60), slim = [];
+  for (let i = 0; i < pts.length; i += size) { const g = pts.slice(i, i + size); slim.push([g.reduce((t, p) => t + p[0], 0) / g.length, g.reduce((t, p) => t + p[1], 0) / g.length]); }
+  const t0 = slim[0][0], span = slim[slim.length - 1][0] - t0 || 1, peak = Math.max(...pts.map(p => p[1]));
+  const xy = slim.map(([t, k]) => [(t - t0) / span * 390, 104 - k / (peak * 1.12) * 98]);
+  const d = 'M' + xy.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L');
+  const avg = slim.reduce((t, p) => t + p[1], 0) / slim.length, n = (k) => k.toFixed(k < 10 ? 1 : 0);
+  box.innerHTML = `<svg viewBox="0 0 390 110" preserveAspectRatio="none" role="img" aria-label="Charging power, peak ${n(peak)} kilowatts">
+      <defs><linearGradient id="cf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--c)" stop-opacity=".45"/><stop offset="1" stop-color="var(--c)" stop-opacity="0"/></linearGradient></defs>
+      <path d="${d} L390 110 L0 110 Z" fill="url(#cf)"/><path d="${d}" fill="none" stroke="var(--c)" stroke-width="8" stroke-opacity=".16" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+    <div class="curve-ends" style="margin:8px 24px 0"><span>${fmtTime(s.started_at)}</span><span>${n(peak)} kW peak, ${n(avg)} kW average</span><span>${s.ended_at ? fmtTime(s.ended_at) : 'Now'}</span></div>`;
+}
+
+// A public charge is saved with the default rate as a guess, so ask for the
+// real one. Anything else shows its rate, with Edit for admins.
+function renderRatePanel() {
+  const s = detailSession, el = document.getElementById('detail-rate'), rate = sessionRate(s);
+  if (!detailEditing) {
+    el.innerHTML = `<div class="st-split" style="align-items:center"><span><b style="font-weight:500">${rate == null ? 'No rate' : `${fmtMoney(rate)}/kWh`}</b> <span style="color:${needsRate(s) ? 'var(--warn)' : 'var(--sub)'}">${needsRate(s) ? 'estimated' : 'rate'}</span></span>${isAdmin() ? '<button class="chip" id="rate-edit">Edit</button>' : ''}</div>`;
+    document.getElementById('rate-edit')?.addEventListener('click', () => { detailEditing = true; renderRatePanel(); });
     return;
   }
-
-  // Logging in is the gate now -- any signed-in user (admin or user) sees
-  // the real place, fetched for every row shown in one batched call rather
-  // than one request per session.
-  let labels = {};
-  let anyLabel = false;
-  try {
-    const r = await fn('read-protected', { what: 'sessions', session_ids: sessions.map(s => s.id) });
-    if (r.ok) labels = r.data.sessions || {};
-  } catch (err) { console.error('location fetch failed', err); }
-
-  list.innerHTML = sessions.map((s, i) => {
-    let locationPart;
-    if (s.location_type == null) {
-      locationPart = 'Unknown';
-    } else {
-      const category = s.location_type === 'home' ? 'Home' : s.location_type === 'public' ? 'Public' : null;
-      const loc = labels[s.id];
-      const specific = loc?.location_label
-        || (loc && loc.start_latitude != null ? `${loc.start_latitude.toFixed(5)}, ${loc.start_longitude.toFixed(5)}` : null);
-      if (loc?.location_label) anyLabel = true;
-      locationPart = category && specific ? `${category} · ${specific}` : (specific || category || 'Unknown');
+  el.innerHTML = `<div style="font-weight:500">What did you pay per kWh?</div>
+    <div class="segment" role="group" aria-label="Where"><button data-place-pick="home" class="${detailPlace === 'home' ? 'on' : ''}">Home</button><button data-place-pick="public" class="${detailPlace === 'public' ? 'on' : ''}">Public</button></div>
+    <div class="stepper">
+      <button class="round" data-step="-1" aria-label="1 cent less">&minus;</button>
+      <label><span>$</span><input id="rate-input" type="number" inputmode="decimal" step="0.01" min="0" aria-label="Rate per kWh" value="${(detailCents / 100).toFixed(2)}"></label>
+      <button class="round" data-step="1" aria-label="1 cent more">+</button>
+      <button class="btn btn-primary" id="rate-save" ${detailPlace ? '' : 'disabled'}><span class="btn-label">Confirm</span></button>
+    </div>`;
+  const preview = () => { document.getElementById('detail-cost').textContent = fmtMoney(billedKwh(s) * detailCents / 100); };
+  const input = document.getElementById('rate-input');
+  input.addEventListener('input', () => { const v = parseFloat(input.value); if (Number.isFinite(v) && v >= 0) { detailCents = Math.round(v * 100); preview(); } });
+  el.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { detailCents = Math.max(0, detailCents + Number(b.dataset.step)); input.value = (detailCents / 100).toFixed(2); preview(); }));
+  el.querySelectorAll('[data-place-pick]').forEach(b => b.addEventListener('click', () => { detailPlace = b.dataset.placePick; renderRatePanel(); }));
+  document.getElementById('rate-save').addEventListener('click', saveRate);
+}
+function saveRate() {
+  const s = detailSession, rate = detailCents / 100, place = detailPlace;
+  runWithButton(document.getElementById('rate-save'), 'Saving…', async () => {
+    const r = await fn('edit-session', { session_id: s.id, location_type: place, electricity_rate: rate });
+    if (!r.ok) { toast(r.data.error || 'Could not save the rate.'); return; }
+    Object.assign(s, { location_type: place, electricity_rate: rate, rate_confirmed: true, cost: billedKwh(s) * rate });
+    recentLoadedAt = 0;
+    detailEditing = false;
+    if (detailSession === s) {
+      document.getElementById('detail-place').textContent = placeName(s);
+      document.getElementById('detail-cost').textContent = fmtMoney(s.cost);
+      document.getElementById('detail-curve').className = `curve ${placeClass(s)}`;
+      renderRatePanel();
     }
-    return `
-    <div class="session-row" data-idx="${i}">
-      <div class="session-row-top">
-        <span class="session-row-date">${fmtDate(s.started_at)}</span>
-        <span class="session-row-cost">${fmtMoney(s.cost)}</span>
-      </div>
-      <div class="session-row-sub">${locationPart} · ${fmtPct(s.start_pct)} → ${fmtPct(s.end_pct)} · ${fmtKwh(s.energy_added_kwh)}</div>
-    </div>
-  `;
-  }).join('');
-  attribution.style.display = anyLabel ? 'block' : 'none';
-  list.querySelectorAll('.session-row').forEach(row => {
-    row.addEventListener('click', () => showSessionDetail(sessions, parseInt(row.dataset.idx, 10)));
+    applyRange();
+    toast('Rate saved');
   });
 }
+document.getElementById('detail-receipt').addEventListener('click', () => showReceipt(detailSession));
 
-// Previous tab so the back button returns to wherever the list was shown
-// from (History is the only caller today, but this keeps it correct if
-// a session is ever opened from elsewhere).
-let detailReturnTab = 'history';
-
-async function showSessionDetail(sessions, idx) {
-  const s = sessions[idx];
-  detailReturnTab = document.querySelector('.tab-bar-btn.active')?.dataset.tab || 'history';
-
-  const durationMin = s.ended_at ? Math.round((new Date(s.ended_at) - new Date(s.started_at)) / 60000) : null;
-  const content = document.getElementById('session-detail-content');
-  content.innerHTML = `
-    <div class="detail-hero">
-      <div class="cost">${fmtMoney(s.cost)}</div>
-      <div class="sub">${fmtDateTime(s.started_at)}</div>
-    </div>
-    <div class="card">
-      <div class="row"><span class="k">Time</span><span class="v">${fmtTime(s.started_at)} – ${s.ended_at ? fmtTime(s.ended_at) : 'ongoing'}</span></div>
-      <div class="row"><span class="k">Duration</span><span class="v">${durationMin != null ? (durationMin < 60 ? durationMin + ' min' : (durationMin / 60).toFixed(1) + ' h') : '—'}</span></div>
-      <div class="row"><span class="k">Battery</span><span class="v">${fmtPct(s.start_pct)} → ${fmtPct(s.end_pct)}</span></div>
-      ${s.start_odometer_km != null ? `<div class="row"><span class="k">Odometer</span><span class="v">${Math.round(s.start_odometer_km).toLocaleString()}${s.end_odometer_km != null ? ' → ' + Math.round(s.end_odometer_km).toLocaleString() : ''} km</span></div>` : ''}
-      <div class="row"><span class="k">Energy delivered</span><span class="v">${fmtKwh(s.energy_added_kwh)}</span></div>
-      ${s.kwh_drawn != null ? `<div class="row"><span class="k">Energy drawn (AC)</span><span class="v">${fmtKwh(s.kwh_drawn)}</span></div>` : ''}
-      ${s.charge_efficiency != null ? `<div class="row"><span class="k">Charger efficiency</span><span class="v">${(s.charge_efficiency * 100).toFixed(0)}%</span></div>` : ''}
-      <div class="row"><span class="k">Distance since last</span><span class="v">${fmtKm(s.km_since_last_charge)}</span></div>
-      <div class="row"><span class="k">Cost</span><span class="v">${fmtMoney(s.cost)}${!s.rate_confirmed ? ' (estimated rate)' : ''}</span></div>
-      ${s.charger_name ? `<div class="row"><span class="k">Charger</span><span class="v">${s.charger_name}</span></div>` : ''}
-      <div class="row"><span class="k">Location</span><span class="v" id="detail-location">${s.location_type == null ? 'Unknown' : 'Loading…'}</span></div>
-    </div>
-  `;
-  document.getElementById('osm-attribution').style.display = 'none';
-
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.getElementById('panel-session-detail').classList.add('active');
-  window.scrollTo(0, 0);
-
-  if (s.location_type != null) {
-    const r = await fn('read-protected', { what: 'sessions', session_ids: [s.id] });
-    const loc = r.ok ? r.data.sessions?.[s.id] : null;
-    const target = document.getElementById('detail-location');
-    if (target) {
-      // Category (Home/Public) and specific place shown together, not as
-      // alternatives -- the specific part prefers the human-readable label
-      // (e.g. "Villawood, NSW"), falling back to raw coordinates for
-      // sessions recorded before that existed.
-      const category = s.location_type === 'home' ? 'Home' : s.location_type === 'public' ? 'Public' : null;
-      const specific = loc?.location_label
-        || (loc && loc.start_latitude != null ? `${loc.start_latitude.toFixed(5)}, ${loc.start_longitude.toFixed(5)}` : null);
-      target.textContent = category && specific ? `${category} · ${specific}` : (specific || category || 'Unknown');
-      document.getElementById('osm-attribution').style.display = loc?.location_label ? 'block' : 'none';
-    }
-  }
+// ============================================================
+// Petrol comparison
+// ============================================================
+// Null whenever a petrol figure isn't available, and every caller leaves
+// the comparison out rather than showing a made-up one.
+function petrolCost(km) {
+  const price = Number(lastSettings.petrol_price_per_l), use = Number(lastSettings.petrol_l_per_100km);
+  return price > 0 && use > 0 && km > 0 ? km / 100 * use * price : null;
+}
+// What this car really uses, over every recent charge and the driving between them.
+function realKwhPer100km() {
+  const use = recentCharges.filter(s => s.km_since_last_charge != null && Number(s.energy_added_kwh) > 0);
+  const km = use.reduce((t, s) => t + Number(s.km_since_last_charge), 0), kwh = use.reduce((t, s) => t + Number(s.energy_added_kwh), 0);
+  return km >= 100 ? kwh / km * 100 : null;
 }
 
-document.getElementById('detail-back-btn').addEventListener('click', () => {
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.getElementById(`panel-${detailReturnTab}`).classList.add('active');
-  // the tab bar itself was never changed when we navigated into detail, so
-  // its active state (and the bottom nav) are already correct as-is
+// ============================================================
+// RECEIPT
+// ============================================================
+const RECEIPT_SEEN_KEY = 'atto3_receipt_seen';
+let receiptSession = null, receiptFocus = null;
+
+function receiptFacts(s) {
+  const per100 = realKwhPer100km(), km = per100 && Number(s.energy_added_kwh) > 0 ? Math.round(Number(s.energy_added_kwh) / per100 * 100) : null;
+  const petrol = km ? petrolCost(km) : null, cost = Number(s.cost) || 0;
+  return { km, petrol, cost, saved: petrol != null ? petrol - cost : null };
+}
+function showReceipt(s) {
+  if (!s || !s.ended_at) return;
+  receiptSession = s;
+  receiptFocus = document.activeElement;
+  const f = receiptFacts(s), end = Math.round(Number(s.end_pct));
+  document.getElementById('receipt-title').textContent = end >= 100 ? 'Fully charged' : `Charged to ${end}%`;
+  const line = (k, v) => v == null ? '' : `<div class="line"><span class="k">${k}</span><b>${v}</b></div>`;
+  const max = Math.max(f.petrol || 0, f.cost) || 1, w = (v) => `width:calc((100% - 124px) * ${(v / max).toFixed(3)})`;
+  const showPetrol = f.saved != null && f.saved > 0;
+  const ticket = document.getElementById('ticket');
+  ticket.classList.toggle('solo', !showPetrol);
+  ticket.innerHTML = `<div class="t1">
+      <div class="k">${s.location_type === 'public' ? 'Public charge' : s.location_type === 'home' ? 'Home charge' : 'Charge'}</div>
+      <div class="st-split" style="align-items:flex-end"><div class="cost">${fmtMoney(s.cost)}</div><div style="padding-bottom:8px;font-weight:600;white-space:nowrap">${fmtPct(s.start_pct)} to ${fmtPct(s.end_pct)}<div class="k" style="font-size:13px;line-height:16px;font-weight:400">${fmtDate(s.ended_at)}</div></div></div>
+      <div style="margin-top:12px">${line('Adds about', f.km ? `${f.km} km` : null)}${line('Energy', s.energy_added_kwh == null ? null : fmtKwh(s.energy_added_kwh))}${line('Time', fmtDuration(s.started_at, s.ended_at))}${line('Rate', sessionRate(s) == null ? null : `${fmtMoney(sessionRate(s))}/kWh${needsRate(s) ? ' (estimate)' : ''}`)}</div>
+    </div>${showPetrol ? `<div class="tear"></div><div class="t2">
+      <div style="font-weight:600">${fmtMoney(f.saved)} cheaper than petrol</div>
+      <div class="cmp"><span>Atto 3</span><i style="${w(f.cost)};background:#12A877"></i><b>${fmtMoney(f.cost)}</b></div>
+      <div class="cmp"><span>Petrol</span><i style="${w(f.petrol)};background:#A9B3BB"></i><b>${fmtMoney(f.petrol)}</b></div>
+      <div class="k" style="margin-top:10px;font-size:13px;line-height:18px">Same ${f.km} km at ${Number(lastSettings.petrol_l_per_100km)} L/100 km, ${fmtMoney(lastSettings.petrol_price_per_l)}/L</div>
+    </div>` : ''}`;
+  const box = document.getElementById('receipt');
+  box.hidden = false;
+  box.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  document.getElementById('receipt-done').focus({ preventScroll: true });
+}
+function closeReceipt() {
+  document.getElementById('receipt').hidden = true;
+  document.body.style.overflow = '';
+  receiptFocus?.focus?.({ preventScroll: true });
+}
+document.getElementById('receipt-done').addEventListener('click', closeReceipt);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('receipt').hidden) closeReceipt(); });
+
+// Show it once, the first time the app is open after a charge finishes.
+// The first ever run only notes where things are up to.
+function maybeShowReceipt() {
+  const last = recentCharges[0];
+  if (!last) return;
+  let seen = null;
+  try { seen = localStorage.getItem(RECEIPT_SEEN_KEY); localStorage.setItem(RECEIPT_SEEN_KEY, String(last.id)); } catch { return; }
+  const fresh = Date.now() - new Date(last.ended_at).getTime() < 24 * 3600000;
+  if (seen !== null && seen !== String(last.id) && fresh && Number(last.end_pct) - Number(last.start_pct) >= 2) showReceipt(last);
+}
+
+// ---- Sharing: draws a card, then hands it to the phone's share sheet (or downloads it).
+async function shareCard({ sky, label, big, lines, file }) {
+  const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  const [bg, car] = await Promise.all([load(`scene/${sky}.webp`), load('scene/car.webp'), document.fonts?.ready]);
+  const c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1350, x = c.getContext('2d');
+  const day = sky === 'day', ink = day ? '#10171D' : '#F4F6F7', sub = day ? '#3E4A54' : '#B0B9C0', f = (w, s) => `${w} ${s}px "Instrument Sans", -apple-system, sans-serif`;
+  x.fillStyle = day ? '#E2E7EC' : '#0B0D11'; x.fillRect(0, 0, W, H);
+  x.drawImage(bg, 0, 0, W, W * bg.height / bg.width);
+  x.textAlign = 'center'; x.fillStyle = sub; x.font = f(500, 44); x.fillText(label, W / 2, 190);
+  let size = 260; do { x.font = f(600, size); size -= 8; } while (x.measureText(big).width > W - 140);
+  x.fillStyle = ink; x.fillText(big, W / 2, 470);
+  x.drawImage(car, 25, 700 - 0, 1030, 1030 * car.height / car.width);
+  lines.forEach(([k, v], i) => {
+    const y = 1175 + i * 62;
+    x.textAlign = 'left'; x.fillStyle = sub; x.font = f(400, 38); x.fillText(k, 90, y);
+    x.textAlign = 'right'; x.fillStyle = ink; x.font = f(600, 38); x.fillText(v, W - 90, y);
+  });
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const img = new File([blob], file, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [img] })) {
+    try { await navigator.share({ files: [img] }); } catch (err) { if (err.name !== 'AbortError') throw err; }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+document.getElementById('receipt-share').addEventListener('click', () => {
+  const s = receiptSession, f = receiptFacts(s);
+  const lines = [['Battery', `${fmtPct(s.start_pct)} to ${fmtPct(s.end_pct)}`]];
+  if (f.km) lines.push(['Adds about', `${f.km} km`]);
+  if (f.saved > 0) lines.push(['Cheaper than petrol by', fmtMoney(f.saved)]);
+  shareCard({ sky: 'dawn', label: `${placeName(s)}, ${fmtDate(s.ended_at)}`, big: fmtMoney(s.cost), lines, file: 'atto3-charge.png' }).catch(err => { console.error(err); toast('Could not make the image.'); });
+});
+
+// ============================================================
+// MONTH IN REVIEW
+// ============================================================
+let monthView = null, monthFacts = null;
+
+async function openMonth(date) {
+  if (!allSessions.length) await loadHistory();
+  monthView = startOfMonth(date);
+  renderMonth();
+  if (!document.getElementById('panel-month').classList.contains('active')) showPanel('panel-month');
+}
+function renderMonth() {
+  const { start, end } = monthRange(monthView), now = new Date(), upTo = end < now ? end : now, current = end > now;
+  const list = allSessions.filter(s => s.ended_at && sessionOverlapFraction(s, start, upTo) > 0);
+  const sum = computeSummary(list, start, upTo), petrol = petrolCost(sum.totalKm), saved = petrol != null ? petrol - sum.totalSpent : null;
+  const showSaved = saved != null && saved > 0;
+  const name = start.toLocaleDateString(undefined, { month: 'long', year: start.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+  monthFacts = { name, sum, petrol, saved, showSaved };
+  document.getElementById('month-name').textContent = name;
+  document.getElementById('month-label').textContent = (showSaved ? 'Saved against petrol' : 'Spent on charging') + (current ? ' so far' : '');
+  const hero = fmtMoney(showSaved ? saved : sum.totalSpent);
+  document.getElementById('month-hero').textContent = hero;
+  document.getElementById('month-big').classList.toggle('long', hero.length > 6);
+  document.getElementById('month-next').disabled = current;
+  document.getElementById('month-next').style.opacity = current ? .3 : 1;
+
+  const body = document.getElementById('month-body');
+  if (!list.length) { body.innerHTML = '<div class="st-panel empty-state">No charges this month.</div>'; return; }
+
+  // Days: a charge sits on the day it started.
+  const byDay = new Map();
+  list.forEach(s => { const d = new Date(s.started_at); if (d >= start && d < end) { const k = d.getDate(); if (!byDay.has(k) || Number(s.energy_added_kwh) > Number(byDay.get(k).energy_added_kwh)) byDay.set(k, s); } });
+  const lead = (start.getDay() + 6) % 7, days = new Date(end - 1).getDate();
+  let grid = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span class="h">${d}</span>`).join('') + '<span></span>'.repeat(lead);
+  for (let d = 1; d <= days; d++) {
+    const s = byDay.get(d);
+    grid += s ? `<button class="${placeClass(s) || ''}" data-id="${s.id}" aria-label="${fmtDate(s.started_at)}, ${fmtMoney(s.cost)}">${d}</button>` : `<span class="${new Date(start.getFullYear(), start.getMonth(), d) > now ? 'later' : ''}">${d}</span>`;
+  }
+  // Top-ups of a percent or two would always win "cheapest", so they don't count.
+  const real = list.filter(s => Number(s.end_pct) - Number(s.start_pct) >= 20 && Number(s.cost) > 0);
+  const cheapest = real.slice().sort((a, b) => a.cost - b.cost)[0];
+  const furthest = list.filter(s => Number(s.km_since_last_charge) > 0).sort((a, b) => b.km_since_last_charge - a.km_since_last_charge)[0];
+  const known = list.filter(placeOf), kwh = (l) => l.reduce((t, s) => t + (Number(s.energy_added_kwh) || 0), 0);
+  const homeShare = kwh(known) ? Math.round(kwh(known.filter(s => s.location_type === 'home')) / kwh(known) * 100) : null;
+  const tile = (k, v, note) => v == null ? '' : `<div class="st-tile"><div class="st-k">${k}</div><div class="st-num">${v}</div><div class="st-note" style="margin-top:4px">${note}</div></div>`;
+
+  body.innerHTML = `
+    ${showSaved ? `<div class="st-panel"><div class="st-split" style="font-weight:500"><span>You paid ${fmtMoney(sum.totalSpent)}</span><span style="color:var(--sub)">Petrol ${fmtMoney(petrol)}</span></div>
+      <div class="versus"><i style="width:${Math.max(3, sum.totalSpent / petrol * 100).toFixed(1)}%"></i></div>
+      <div class="st-note">${Math.round(sum.totalKm).toLocaleString()} km at ${Number(lastSettings.petrol_l_per_100km)} L/100 km and ${fmtMoney(lastSettings.petrol_price_per_l)}/L</div></div>` : ''}
+    <div class="st-panel"><div style="font-weight:500">${list.length} charge${list.length === 1 ? '' : 's'}, ${Math.round(sum.totalKwh)} kWh</div>
+      <div class="days">${grid}</div>
+      <div class="legend"><span><i class="dot home"></i>Home</span><span><i class="dot public"></i>Public</span></div></div>
+    <div class="st-tiles">
+      ${tile('Cheapest charge', cheapest && fmtMoney(cheapest.cost), cheapest && `${fmtDate(cheapest.started_at)}, ${fmtPct(cheapest.start_pct)} to ${fmtPct(cheapest.end_pct)}`)}
+      ${tile('Charged at home', homeShare == null ? null : `${homeShare}%`, 'of all energy')}
+      ${tile('Furthest between', furthest && `${Math.round(furthest.km_since_last_charge)}<small>km</small>`, furthest && `before ${fmtDate(furthest.started_at)}`)}
+      ${tile('Per 100 km', sum.costPerKm == null ? null : fmtMoney(sum.costPerKm * 100), `${Math.round(sum.totalKm).toLocaleString()} km driven`)}
+    </div>`;
+}
+document.getElementById('month-body').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) showSessionDetail(allSessions.find(s => s.id === Number(b.dataset.id))); });
+document.getElementById('open-month').addEventListener('click', () => openMonth(selectedRange && selectedRange.start.getFullYear() > 2000 ? selectedRange.start : new Date()));
+document.getElementById('month-prev').addEventListener('click', () => openMonth(new Date(monthView.getFullYear(), monthView.getMonth() - 1, 1)));
+document.getElementById('month-next').addEventListener('click', () => { const n = new Date(monthView.getFullYear(), monthView.getMonth() + 1, 1); if (n <= new Date()) openMonth(n); });
+document.getElementById('month-share').addEventListener('click', () => {
+  const m = monthFacts;
+  if (!m) return;
+  const lines = [['Driven', `${Math.round(m.sum.totalKm).toLocaleString()} km`]];
+  if (m.showSaved) lines.push(['Paid for charging', fmtMoney(m.sum.totalSpent)], ['Same drive on petrol', fmtMoney(m.petrol)]);
+  else lines.push(['Added', `${Math.round(m.sum.totalKwh)} kWh`]);
+  shareCard({ sky: currentSky === 'rain' ? 'dusk' : currentSky, label: `${m.name}, ${m.showSaved ? 'saved against petrol' : 'spent on charging'}`, big: fmtMoney(m.showSaved ? m.saved : m.sum.totalSpent), lines, file: 'atto3-month.png' }).catch(err => { console.error(err); toast('Could not make the image.'); });
 });
 
 // ============================================================
@@ -1525,6 +1963,9 @@ async function loadSettingsForm() {
     document.getElementById('s-pct-enabled').checked = !!s.pct_limit_enabled;
     document.getElementById('s-stop-pct').value = s.auto_stop_at_pct ?? '';
     document.getElementById('s-restart-pct').value = s.restart_at_pct ?? '';
+    document.getElementById('petrol-group').hidden = s.petrol_price_per_l === undefined;
+    document.getElementById('s-petrol-price').value = s.petrol_price_per_l ?? '';
+    document.getElementById('s-petrol-use').value = s.petrol_l_per_100km ?? '';
 
     // Home lat/lng are protected -- only reachable now via an admin session.
     // Its own try/catch so a failure here doesn't blank the fields above,
@@ -1557,7 +1998,7 @@ async function loadSettingsForm() {
   }
 
   if (settingsResult.status === 'rejected' || chargersResult.status === 'rejected' || rateWindowsResult.status === 'rejected') {
-    toast('Some settings could not load -- leave and reopen Settings to retry.');
+    toast('Some settings could not load. Reopen the app to retry.');
   }
 }
 
@@ -1568,7 +2009,7 @@ function renderChargersList() {
     <div class="charger-row" data-idx="${i}">
       <input type="text" class="c-name" value="${(c.name || '').replace(/"/g, '&quot;')}" placeholder="Name">
       <input type="number" class="c-kw" step="0.1" min="0" value="${c.draw_kw ?? ''}" placeholder="kW">
-      <button class="c-delete" aria-label="Delete">✕</button>
+      <button class="c-delete" aria-label="Remove">✕</button>
     </div>
   `).join('');
   list.querySelectorAll('.c-delete').forEach(btn => {
@@ -1594,13 +2035,13 @@ async function deleteCharger(idx) {
 
 function renderRateWindowsList() {
   const list = document.getElementById('rate-windows-list');
-  if (rateWindowsCache.length === 0) { list.innerHTML = `<div class="empty-state">No windows set -- the home default rate applies all day.</div>`; return; }
+  if (rateWindowsCache.length === 0) { list.innerHTML = `<div class="empty-state">One home rate applies all day.</div>`; return; }
   list.innerHTML = rateWindowsCache.map((w, i) => `
     <div class="charger-row" data-idx="${i}">
       <input type="number" class="rw-start" min="0" max="23" value="${w.start_hour}" placeholder="Start hr">
       <input type="number" class="rw-end" min="0" max="24" value="${w.end_hour}" placeholder="End hr">
       <input type="number" class="rw-rate" step="0.01" min="0" value="${w.rate_per_kwh}" placeholder="$/kWh">
-      <button class="c-delete" aria-label="Delete">✕</button>
+      <button class="c-delete" aria-label="Remove">✕</button>
     </div>
   `).join('');
   list.querySelectorAll('.c-delete').forEach(btn => {
@@ -1630,7 +2071,7 @@ document.getElementById('use-location-btn').addEventListener('click', () => {
     pos => {
       document.getElementById('s-home-lat').value = pos.coords.latitude.toFixed(6);
       document.getElementById('s-home-lng').value = pos.coords.longitude.toFixed(6);
-      toast('Location filled in — remember to save.');
+      toast('Location filled in. Remember to save.');
     },
     () => toast('Could not get your location.'),
   );
@@ -1643,8 +2084,8 @@ document.getElementById('save-settings-btn').addEventListener('click', async () 
 
   const stopPct = parseFloat(document.getElementById('s-stop-pct').value);
   const restartPct = parseFloat(document.getElementById('s-restart-pct').value);
-  if (document.getElementById('s-pct-enabled').checked && restartPct >= stopPct) {
-    statusEl.textContent = 'Restart % must be lower than Stop %.';
+  if (document.getElementById('s-pct-enabled').checked && !(restartPct < stopPct)) {
+    statusEl.textContent = 'Set a stop % and a lower restart %.';
     statusEl.className = 'save-status error';
     return;
   }
@@ -1666,6 +2107,11 @@ document.getElementById('save-settings-btn').addEventListener('click', async () 
   const windowEnd = document.getElementById('s-window-end').value;
   if (windowStart) payload.window_start_time = windowStart;
   if (windowEnd) payload.window_end_time = windowEnd;
+  // Same idea: a petrol figure that never loaded must not be saved as blank.
+  const petrolPrice = parseFloat(document.getElementById('s-petrol-price').value);
+  const petrolUse = parseFloat(document.getElementById('s-petrol-use').value);
+  if (petrolPrice > 0) payload.petrol_price_per_l = petrolPrice;
+  if (petrolUse > 0) payload.petrol_l_per_100km = petrolUse;
   const lat = parseFloat(document.getElementById('s-home-lat').value);
   const lng = parseFloat(document.getElementById('s-home-lng').value);
   if (Number.isFinite(lat)) payload.home_latitude = lat;

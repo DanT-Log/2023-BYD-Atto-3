@@ -20,6 +20,18 @@ added, and cost.
 - `.github/workflows/poll.yml` runs `poll.py` on a schedule via GitHub Actions
   (free, no server to maintain).
 
+## Dashboard
+
+`dashboard/index.html` is the whole app (Status, History, one charge, month in
+review, receipt, Settings). `dashboard/scene/` holds the car and the five skies.
+
+- The sky follows Sydney's sunrise and sunset, plus rain from Open-Meteo. Add
+  `?sky=day` (or `dawn`, `dusk`, `night`, `rain`) to preview one.
+- Dragging the limit on Status saves `auto_stop_at_pct` once confirmed, always
+  with a lower `restart_at_pct` so the car can't cycle on and off.
+- Petrol comparisons stay hidden until `supabase/petrol_in_settings_view.sql`
+  has been run.
+
 ## Setup
 
 1. **GitHub repo secrets** (Settings → Secrets and variables → Actions):

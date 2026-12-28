@@ -480,62 +480,84 @@ def notify_gave_up(action: str, pct: float | None, attempts: int) -> None:
         print(f"warning: ntfy notification failed: {exc}", file=sys.stderr)
 
 
-def notify_charge_started(location_type: str, start_pct: float | None) -> None:
+def pct_text(value) -> str:
+    return f"{float(value):.0f}%"
+
+
+def charge_started_text(location_type: str, start_pct, settings: dict) -> tuple[str, str]:
+    """(title, body). At home it can say what the charge will cost, since the
+    rate is known; anywhere else that would be a guess, so it doesn't."""
+    title = {"home": "Charging started at home", "public": "Charging started at a public charger"}.get(
+        location_type, "Charging started")
+    if start_pct is None:
+        return title, "Battery level not reported yet."
+    limit = settings.get("auto_stop_at_pct") if settings.get("pct_limit_enabled") else None
+    target = float(limit) if limit is not None and float(limit) > float(start_pct) else 100.0
+    body = f"{pct_text(start_pct)} now, heading for {pct_text(target)}."
+    capacity, rate = settings.get("battery_capacity_kwh"), settings.get("home_rate_per_kwh")
+    if location_type == "home" and capacity and rate is not None and target > float(start_pct):
+        kwh = (target - float(start_pct)) / 100.0 * float(capacity) / ASSUMED_CHARGE_EFFICIENCY
+        body += f" About ${kwh * float(rate):.2f}."
+    return title, body
+
+
+def charge_finished_text(location_type: str, start_pct, end_pct, energy_kwh, cost, rate_confirmed: bool,
+                         electricity_rate, settings: dict, kwh_per_100km: float | None) -> tuple[str, str]:
+    """(title, body): what it cost, what it bought, and petrol for the same distance."""
+    limit = settings.get("auto_stop_at_pct") if settings.get("pct_limit_enabled") else None
+    goal = float(limit) if limit is not None else 100.0
+    if end_pct is None:
+        title = "Charge finished"
+    elif float(end_pct) >= goal:
+        title = f"{pct_text(end_pct)} and ready to go"
+    else:
+        title = f"Charge finished at {pct_text(end_pct)}"
+
+    km = float(energy_kwh) / kwh_per_100km * 100.0 if energy_kwh and kwh_per_100km else None
+    first = f"${cost:.2f}" if cost is not None else "Cost unknown"
+    if km and km >= 10:
+        first += f" for about {km:.0f} km"
+    elif start_pct is not None and end_pct is not None:
+        first += f", {pct_text(start_pct)} to {pct_text(end_pct)}"
+    parts = [first + "."]
+
+    if location_type != "home" and not rate_confirmed and electricity_rate is not None and cost is not None:
+        # The cost above is only as good as this guess, so ask before comparing it with anything.
+        parts.append(f"Did you pay ${float(electricity_rate):.2f}/kWh? Set the real rate in the app.")
+    else:
+        price, use = settings.get("petrol_price_per_l"), settings.get("petrol_l_per_100km")
+        if km and km >= 10 and cost is not None and price and use:
+            saved = km / 100.0 * float(use) * float(price) - cost
+            if saved > 0:
+                parts.append(f"That is ${saved:.2f} less than petrol.")
+    return title, " ".join(parts)
+
+
+def recent_kwh_per_100km() -> float | None:
+    """What this car really uses, from recent charges and the driving between them."""
+    try:
+        rows = sb_get("charging_sessions", {
+            "select": "energy_added_kwh,km_since_last_charge", "ended_at": "not.is.null",
+            "km_since_last_charge": "not.is.null", "order": "started_at.desc", "limit": "60",
+        })
+    except Exception as exc:  # noqa: BLE001 - only decorates a notification
+        print(f"warning: could not read recent efficiency: {exc}", file=sys.stderr)
+        return None
+    rows = [r for r in rows if r.get("energy_added_kwh")]
+    km = sum(float(r["km_since_last_charge"]) for r in rows)
+    kwh = sum(float(r["energy_added_kwh"]) for r in rows)
+    return kwh / km * 100.0 if km >= 100 and kwh > 0 else None
+
+
+def send_charge_notification(title: str, message: str, tag: str) -> None:
     if not NTFY_TOPIC:
         print("notify skipped: NTFY_TOPIC is not set", file=sys.stderr)
         return
-
-    place = "Home" if location_type == "home" else ("Public" if location_type == "public" else "Unknown location")
-    pct_str = f"{start_pct}%" if start_pct is not None else "unknown battery %"
-    message = f"{place} charging started at {pct_str}."
-
     try:
         resp = requests.post(
             f"https://ntfy.sh/{NTFY_TOPIC}",
             data=message.encode("utf-8"),
-            headers={
-                "Title": f"BYD Atto 3 \u2014 {place.lower()} charging started".encode("utf-8"),
-                "Priority": "default",
-            },
-            timeout=10,
-        )
-        print(f"ntfy start notification sent: status={resp.status_code}")
-    except Exception as exc:  # noqa: BLE001 - notification failure shouldn't break the poll
-        print(f"warning: ntfy notification failed: {exc}", file=sys.stderr)
-
-
-def notify_charge_finished(
-    location_type: str,
-    start_pct: float | None,
-    end_pct: float | None,
-    range_added_km: float | None,
-    energy_kwh: float | None,
-    cost: float | None,
-    rate_confirmed: bool,
-    session_id: int,
-) -> None:
-    if not NTFY_TOPIC:
-        print("notify skipped: NTFY_TOPIC is not set", file=sys.stderr)
-        return
-
-    pct_str = f"{start_pct}% \u2192 {end_pct}%" if (start_pct is not None and end_pct is not None) else "unknown %"
-    range_str = f"{range_added_km:+.0f} km range" if range_added_km is not None else "range unknown"
-    energy_str = f"{energy_kwh:.1f} kWh" if energy_kwh is not None else "unknown kWh"
-    cost_str = f"${cost:.2f}" if cost is not None else "unknown cost"
-    place = "Home" if location_type == "home" else ("Public" if location_type == "public" else "Unknown location")
-
-    message = f"{place} charge finished: {pct_str}, {range_str}, {energy_str} added, {cost_str}."
-    if not rate_confirmed:
-        message += f" Rate is a default estimate \u2014 reply to Claude to set the real rate for session #{session_id}."
-
-    try:
-        resp = requests.post(
-            f"https://ntfy.sh/{NTFY_TOPIC}",
-            data=message.encode("utf-8"),
-            headers={
-                "Title": f"BYD Atto 3 \u2014 {place.lower()} charge done".encode("utf-8"),
-                "Priority": "default",
-            },
+            headers={"Title": title.encode("utf-8"), "Priority": "default", "Tags": tag},
             timeout=10,
         )
         print(f"ntfy notification sent: status={resp.status_code}")
@@ -1008,16 +1030,11 @@ def close_session(open_session: dict, ended_at: str, end_state: dict, settings: 
 
     cost = (kwh_drawn if kwh_drawn is not None else energy_added_kwh)
     cost = cost * electricity_rate if (cost is not None and electricity_rate is not None) else None
-    notify_charge_finished(
-        location_type=location_type,
-        start_pct=start_pct,
-        end_pct=end_pct,
-        range_added_km=range_added_km,
-        energy_kwh=energy_added_kwh,
-        cost=cost,
-        rate_confirmed=rate_confirmed,
-        session_id=open_session["id"],
+    title, message = charge_finished_text(
+        location_type, start_pct, end_pct, energy_added_kwh, cost, rate_confirmed,
+        electricity_rate, settings, recent_kwh_per_100km(),
     )
+    send_charge_notification(title, message, "battery")
 
 
 def main() -> None:
@@ -1163,7 +1180,7 @@ def main() -> None:
             },
         )
         print(f"charging session opened ({location_type})")
-        notify_charge_started(location_type, state["battery_pct"])
+        send_charge_notification(*charge_started_text(location_type, state["battery_pct"], settings), "zap")
 
     # A charge has ended and a session is still open: close it.
     elif (not current_is_charging) and open_session_before is not None:
