@@ -205,7 +205,6 @@
   .receipt .in{ position: relative; max-width: 480px; min-height: 100%; margin: 0 auto; overflow: hidden; display: flex; flex-direction: column; padding: max(24px, calc(env(safe-area-inset-top) + 8px)) 24px calc(24px + env(safe-area-inset-bottom)); }
   .receipt .bg{ position: absolute; object-fit: cover; left: 0; top: calc(var(--u) * -150); width: 100%; height: calc(var(--u) * 560); }
   .receipt h2{ position: relative; margin: 0; text-align: center; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: -0.03em; }
-  .receipt h2 img{ display: block; height: 60px; margin: -12px auto; } /* handwriting, taller than the line it replaces */
   .receipt .car{ position: relative; left: 0; top: 0; width: calc(100% + 30px); height: auto; aspect-ratio: 1488/551; margin: calc(var(--u) * 18) -15px 0; transform: none; --daylight: 0; }
   .receipt .car-mirror{ opacity: .3; }
   .ticket{ position: relative; margin-top: calc(var(--u) * 28); color: #10171D; }
@@ -2071,29 +2070,12 @@ function receiptFacts(s) {
   const petrol = km ? petrolCost(km) : null, cost = Number(s.cost) || 0;
   return { km, petrol, cost, saved: petrol != null ? petrol - cost : null };
 }
-// A full charge gets its title written by hand. The SVG plays once as it
-// loads, so each receipt gets its own copy to play it from the start. The
-// plain title stays if the file can't load.
-let penText = null;
-async function writeFullyCharged(title) {
-  const forCharge = receiptSession;
-  try {
-    if (!penText) { const res = await fetch('scene/fully-charged.svg'); if (!res.ok) return; penText = await res.text(); }
-  } catch { return; }
-  if (receiptSession !== forCharge || document.getElementById('receipt').hidden) return;
-  const url = URL.createObjectURL(new Blob([penText], { type: 'image/svg+xml' })), img = new Image();
-  img.alt = 'Fully charged';
-  img.onload = () => URL.revokeObjectURL(url);
-  img.src = url;
-  title.replaceChildren(img);
-}
 function showReceipt(s) {
   if (!s || !s.ended_at) return;
   receiptSession = s;
   receiptFocus = document.activeElement;
   const f = receiptFacts(s), end = Math.round(Number(s.end_pct));
-  const title = document.getElementById('receipt-title');
-  title.textContent = end >= 100 ? 'Fully charged' : `Charged to ${end}%`;
+  document.getElementById('receipt-title').textContent = end >= 100 ? 'Fully charged' : `Charged to ${end}%`;
   const line = (k, v) => v == null ? '' : `<div class="line"><span class="k">${k}</span><b>${v}</b></div>`;
   const max = Math.max(f.petrol || 0, f.cost) || 1, w = (v) => `width:calc((100% - 124px) * ${(v / max).toFixed(3)})`;
   const showPetrol = f.saved != null && f.saved > 0;
@@ -2111,7 +2093,6 @@ function showReceipt(s) {
     </div>` : ''}`;
   const box = document.getElementById('receipt');
   box.hidden = false;
-  if (end >= 100 && !calm()) writeFullyCharged(title);
   box.scrollTop = 0;
   document.body.style.overflow = 'hidden';
   document.getElementById('receipt-done').focus({ preventScroll: true });
