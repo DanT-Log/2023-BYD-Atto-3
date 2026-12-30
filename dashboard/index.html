@@ -24,7 +24,7 @@
      light text. Green (--live) means charging or a home charge, blue means
      a public one. Four text sizes do nearly all the work: 13, 16, 28, 72. */
   :root{
-    --base: #0B0D11; --ink: #F4F6F7; --sub: #B0B9C0; --line: rgba(255,255,255,0.13);
+    --base: #0B0D11; --ink: #F4F6F7; --sub: #B0B9C0; --sky-sub: #B0B9C0; --line: rgba(255,255,255,0.13);
     --glass: rgba(255,255,255,0.08); --panel: linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05));
     --sheet: #1B2026; --field: rgba(255,255,255,0.12); --track: rgba(255,255,255,0.22); --tick: rgba(255,255,255,0.18);
     --cta: #F4F6F7; --cta-ink: #0B0D11; --dig1: #FFFFFF; --dig2: #A9C6DA;
@@ -37,8 +37,10 @@
   body[data-sky="dawn"]{ --dig2: #FFC2A0; }
   body[data-sky="dusk"]{ --dig2: #F0A98C; }
   body[data-sky="rain"]{ --dig2: #AEBBC6; }
+  /* --sky-sub is --sub for small text sitting straight on the sky: the blue
+     by day is dark enough that the usual grey fades into it. */
   body[data-sky="day"]{
-    --base: #E2E7EC; --ink: #10171D; --sub: #3E4A54; --line: rgba(16,23,29,0.12);
+    --base: #E2E7EC; --ink: #10171D; --sub: #3E4A54; --sky-sub: #26313A; --line: rgba(16,23,29,0.12);
     --glass: rgba(255,255,255,0.6); --panel: rgba(255,255,255,0.66); --sheet: #FFFFFF; --field: rgba(16,23,29,0.08);
     --track: rgba(16,23,29,0.22); --tick: rgba(16,23,29,0.16); --cta: #10171D; --cta-ink: #FFFFFF; --dig1: #0F2A40; --dig2: #2F6A96;
     --home: #0FA774; --home-dig: #0E7A56; --home-text: #08694A;
@@ -125,7 +127,7 @@
   .page-head b{ display: block; font-weight: 500; line-height: 20px; }
   .page-head .st-k{ display: block; }
   .page-hero{ margin: 24px 8px 0; }
-  .page-hero .k{ color: var(--sub); }
+  .page-hero .k, #detail-when{ color: var(--sky-sub); }
   .page-hero .big{ margin: 0; font-size: clamp(56px, calc(var(--u) * 72), 80px); line-height: 1.12; font-weight: 500; letter-spacing: -0.045em; white-space: nowrap; }
   .stack{ display: grid; gap: 12px; margin-top: 20px; }
   .stack > *{ min-width: 0; }
@@ -186,8 +188,8 @@
   .days > *{ height: 36px; line-height: 36px; }
   .days > .h{ height: 20px; line-height: 16px; }
   .days button{ width: 36px; margin: 0 auto; padding: 0; border: 0; border-radius: 50%; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--c); color: #06201A; box-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
-  body[data-sky="day"] .days button{ color: #FFFFFF; }
-  .days .later{ opacity: .6; }
+  body[data-sky="day"] .days button{ color: #FFFFFF; background: color-mix(in srgb, var(--c) 76%, #000); }
+  .days .later{ opacity: .85; }
 
   /* Distance and savings */
   .segment.three{ grid-template-columns: repeat(3, 1fr); margin-top: 0; }
@@ -203,6 +205,7 @@
   .receipt .in{ position: relative; max-width: 480px; min-height: 100%; margin: 0 auto; overflow: hidden; display: flex; flex-direction: column; padding: max(24px, calc(env(safe-area-inset-top) + 8px)) 24px calc(24px + env(safe-area-inset-bottom)); }
   .receipt .bg{ position: absolute; object-fit: cover; left: 0; top: calc(var(--u) * -150); width: 100%; height: calc(var(--u) * 560); }
   .receipt h2{ position: relative; margin: 0; text-align: center; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: -0.03em; }
+  .receipt h2 img{ display: block; height: 60px; margin: -12px auto; } /* handwriting, taller than the line it replaces */
   .receipt .car{ position: relative; left: 0; top: 0; width: calc(100% + 30px); height: auto; aspect-ratio: 1488/551; margin: calc(var(--u) * 18) -15px 0; transform: none; --daylight: 0; }
   .receipt .car-mirror{ opacity: .3; }
   .ticket{ position: relative; margin-top: calc(var(--u) * 28); color: #10171D; }
@@ -259,7 +262,7 @@
   .modal-backdrop{ display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.55); align-items: center; justify-content: center; padding: 20px; }
   .modal-backdrop.open{ display: flex; }
   .modal{ width: 100%; max-width: 360px; max-height: 88vh; overflow-y: auto; border-radius: 28px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); padding: 22px; }
-  .modal h3{ margin: 0; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: -0.03em; }
+  .modal h2{ margin: 0; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: -0.03em; }
   .modal-buttons{ display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 16px; }
   .range-presets{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
   .range-presets button{ min-height: 44px; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); font-size: 16px; font-weight: 500; cursor: pointer; }
@@ -347,7 +350,7 @@
   .limit-input::-webkit-slider-thumb{ -webkit-appearance: none; width: 48px; height: 44px; }
   .limit-input::-moz-range-thumb{ width: 48px; height: 44px; border: 0; }
   .limit-input:focus-visible ~ .strip-limit{ outline: 3px solid var(--ink); outline-offset: 3px; }
-  .st-under{ left: 24px; right: 24px; top: calc(var(--u) * 412 + 20px); display: flex; justify-content: space-between; font-size: 13px; line-height: 16px; color: var(--sub); }
+  .st-under{ left: 24px; right: 24px; top: calc(var(--u) * 412 + 20px); display: flex; justify-content: space-between; font-size: 13px; line-height: 16px; color: var(--sky-sub); }
 
   /* Public chargers turn the whole scene blue. */
   .st-public{ --live: var(--public); --live-deep: var(--public-deep); --live-dig: var(--public-dig); --glow: rgba(60,140,255,0.6); }
@@ -572,7 +575,7 @@
   <div class="panel" id="panel-month">
     <div class="month-scene">
       <div class="sky" data-sky-layers aria-hidden="true"></div>
-      <div class="month-top"><div id="month-label" style="color:var(--sub)"></div><h1 class="big" id="month-big"><span class="grad" id="month-hero"></span></h1></div>
+      <div class="month-top"><div id="month-label" style="color:var(--sky-sub)"></div><h1 class="big" id="month-big"><span class="grad" id="month-hero"></span></h1></div>
       <div class="car" data-car></div>
       <div class="st-head">
         <button class="icon-btn" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -761,7 +764,7 @@
 
 <div class="modal-backdrop" id="range-modal">
   <div class="modal range-modal">
-    <h3>Date range</h3>
+    <h2>Date range</h2>
     <div class="range-presets" id="range-presets">
       <button data-preset="today">Today</button>
       <button data-preset="yesterday">Yesterday</button>
@@ -794,7 +797,7 @@
 
 <div class="modal-backdrop" id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-title">
   <div class="modal">
-    <h3 id="ask-title"></h3>
+    <h2 id="ask-title"></h2>
     <p id="ask-body" style="margin:10px 0 0;color:var(--sub)"></p>
     <div class="modal-buttons"><button class="btn btn-secondary" id="ask-no">Cancel</button><button class="btn btn-primary" id="ask-yes"></button></div>
   </div>
@@ -2068,12 +2071,29 @@ function receiptFacts(s) {
   const petrol = km ? petrolCost(km) : null, cost = Number(s.cost) || 0;
   return { km, petrol, cost, saved: petrol != null ? petrol - cost : null };
 }
+// A full charge gets its title written by hand. The SVG plays once as it
+// loads, so each receipt gets its own copy to play it from the start. The
+// plain title stays if the file can't load.
+let penText = null;
+async function writeFullyCharged(title) {
+  const forCharge = receiptSession;
+  try {
+    if (!penText) { const res = await fetch('scene/fully-charged.svg'); if (!res.ok) return; penText = await res.text(); }
+  } catch { return; }
+  if (receiptSession !== forCharge || document.getElementById('receipt').hidden) return;
+  const url = URL.createObjectURL(new Blob([penText], { type: 'image/svg+xml' })), img = new Image();
+  img.alt = 'Fully charged';
+  img.onload = () => URL.revokeObjectURL(url);
+  img.src = url;
+  title.replaceChildren(img);
+}
 function showReceipt(s) {
   if (!s || !s.ended_at) return;
   receiptSession = s;
   receiptFocus = document.activeElement;
   const f = receiptFacts(s), end = Math.round(Number(s.end_pct));
-  document.getElementById('receipt-title').textContent = end >= 100 ? 'Fully charged' : `Charged to ${end}%`;
+  const title = document.getElementById('receipt-title');
+  title.textContent = end >= 100 ? 'Fully charged' : `Charged to ${end}%`;
   const line = (k, v) => v == null ? '' : `<div class="line"><span class="k">${k}</span><b>${v}</b></div>`;
   const max = Math.max(f.petrol || 0, f.cost) || 1, w = (v) => `width:calc((100% - 124px) * ${(v / max).toFixed(3)})`;
   const showPetrol = f.saved != null && f.saved > 0;
@@ -2091,6 +2111,7 @@ function showReceipt(s) {
     </div>` : ''}`;
   const box = document.getElementById('receipt');
   box.hidden = false;
+  if (end >= 100 && !calm()) writeFullyCharged(title);
   box.scrollTop = 0;
   document.body.style.overflow = 'hidden';
   document.getElementById('receipt-done').focus({ preventScroll: true });
