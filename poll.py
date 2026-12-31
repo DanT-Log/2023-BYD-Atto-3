@@ -501,9 +501,51 @@ def charge_started_text(location_type: str, start_pct, settings: dict) -> tuple[
     return title, body
 
 
+# Average petrol medium SUV, same figure as CARS.petrol in dashboard/index.html.
+PETROL_L_PER_100KM = 7.3
+
+
+def drive_since_last_charge(start_pct, km_since_last_charge, before: list[dict]) -> tuple[float, float] | None:
+    """(km, cost) of the driving since the last charge, or None if unknown.
+
+    Costs the battery % actually used at the average price paid for what was
+    in the battery, not at this charge's cost, which only matches the driving
+    when every charge stops at the same %. `before` is the earlier closed
+    sessions, oldest first. Mirrors driveSinceLastCharge in the dashboard.
+    """
+    if start_pct is None or km_since_last_charge is None or float(km_since_last_charge) < 10:
+        return None
+    before = [c for c in before if c.get("start_pct") is not None and c.get("end_pct") is not None]
+    per_pct = None
+    for c in before:
+        lo, hi = float(c["start_pct"]), float(c["end_pct"])
+        if c.get("cost") is None or hi <= lo:
+            continue
+        paid = float(c["cost"])
+        per_pct = paid / (hi - lo) if per_pct is None else (per_pct * lo + paid) / hi
+    if per_pct is None:
+        return None
+    used_pct = float(before[-1]["end_pct"]) - float(start_pct)
+    return (float(km_since_last_charge), used_pct * per_pct) if used_pct > 0 else None
+
+
+def charges_before(started_at: str) -> list[dict]:
+    """Closed sessions before this one, oldest first."""
+    try:
+        rows = sb_get("charging_sessions", {
+            "select": "start_pct,end_pct,cost", "ended_at": "not.is.null",
+            "started_at": f"lt.{started_at}", "order": "started_at.desc", "limit": "60",
+        })
+    except Exception as exc:  # noqa: BLE001 - only decorates a notification
+        print(f"warning: could not read earlier charges: {exc}", file=sys.stderr)
+        return []
+    return rows[::-1]
+
+
 def charge_finished_text(location_type: str, start_pct, end_pct, energy_kwh, cost, rate_confirmed: bool,
-                         electricity_rate, settings: dict, kwh_per_100km: float | None) -> tuple[str, str]:
-    """(title, body): what it cost, what it bought, and petrol for the same distance."""
+                         electricity_rate, settings: dict, kwh_per_100km: float | None,
+                         drive: tuple[float, float] | None = None) -> tuple[str, str]:
+    """(title, body): what it cost, what it bought, and what the last drive saved on petrol."""
     limit = settings.get("auto_stop_at_pct") if settings.get("pct_limit_enabled") else None
     goal = float(limit) if limit is not None else 100.0
     if end_pct is None:
@@ -525,11 +567,12 @@ def charge_finished_text(location_type: str, start_pct, end_pct, energy_kwh, cos
         # The cost above is only as good as this guess, so ask before comparing it with anything.
         parts.append(f"Did you pay ${float(electricity_rate):.2f}/kWh? Set the real rate in the app.")
     else:
-        price, use = settings.get("petrol_price_per_l"), settings.get("petrol_l_per_100km")
-        if km and km >= 10 and cost is not None and price and use:
-            saved = km / 100.0 * float(use) * float(price) - cost
+        price = settings.get("petrol_price_per_l")
+        if drive and price:
+            driven_km, drive_cost = drive
+            saved = driven_km / 100.0 * PETROL_L_PER_100KM * float(price) - drive_cost
             if saved > 0:
-                parts.append(f"That is ${saved:.2f} less than petrol.")
+                parts.append(f"You saved ${saved:.2f} on petrol over the last {driven_km:.0f} km.")
     return title, " ".join(parts)
 
 
@@ -1033,6 +1076,7 @@ def close_session(open_session: dict, ended_at: str, end_state: dict, settings: 
     title, message = charge_finished_text(
         location_type, start_pct, end_pct, energy_added_kwh, cost, rate_confirmed,
         electricity_rate, settings, recent_kwh_per_100km(),
+        drive_since_last_charge(start_pct, km_since_last_charge, charges_before(open_session["started_at"])),
     )
     send_charge_notification(title, message, "battery")
 

@@ -2065,31 +2065,54 @@ function realKwhPer100km() {
 const RECEIPT_SEEN_KEY = 'atto3_receipt_seen';
 let receiptSession = null, receiptFocus = null;
 
+// What the driving since the last charge really cost, against petrol for the
+// same odometer km. This charge's own cost isn't used: it also pays for km not
+// driven yet, or leaves some of the last drive out, unless every charge stops
+// at the same %. Instead each % in the battery carries the average price paid
+// for it, topped up charge by charge. poll.py's drive_since_last_charge does
+// the same for the notification.
+function driveSinceLastCharge(s) {
+  const km = Number(s.km_since_last_charge);
+  // Under 10 km it's a charge that was paused and restarted, or too short for whole % readings to mean anything.
+  if (!(km >= 10) || s.start_pct == null) return null;
+  const before = totals.filter(c => c.ended_at && c.start_pct != null && c.end_pct != null && new Date(c.started_at) < new Date(s.started_at))
+    .sort((a, b) => new Date(a.started_at) - new Date(b.started_at));
+  let perPct = null;
+  for (const c of before) {
+    const from = Number(c.start_pct), to = Number(c.end_pct);
+    if (c.cost == null || to <= from) continue;
+    perPct = perPct == null ? Number(c.cost) / (to - from) : (perPct * from + Number(c.cost)) / to;
+  }
+  const last = before[before.length - 1], usedPct = last ? Number(last.end_pct) - Number(s.start_pct) : 0;
+  const petrol = petrolCost(km);
+  if (perPct == null || !(usedPct > 0) || petrol == null) return null;
+  const cost = usedPct * perPct;
+  return { km, usedPct, cost, petrol, saved: petrol - cost };
+}
 function receiptFacts(s) {
-  const per100 = realKwhPer100km(), km = per100 && Number(s.energy_added_kwh) > 0 ? Math.round(Number(s.energy_added_kwh) / per100 * 100) : null;
-  const petrol = km ? petrolCost(km) : null, cost = Number(s.cost) || 0;
-  return { km, petrol, cost, saved: petrol != null ? petrol - cost : null };
+  const per100 = realKwhPer100km(), addsKm = per100 && Number(s.energy_added_kwh) > 0 ? Math.round(Number(s.energy_added_kwh) / per100 * 100) : null;
+  return { addsKm, drive: driveSinceLastCharge(s) };
 }
 function showReceipt(s) {
   if (!s || !s.ended_at) return;
   receiptSession = s;
   receiptFocus = document.activeElement;
-  const f = receiptFacts(s), end = Math.round(Number(s.end_pct));
+  const f = receiptFacts(s), d = f.drive, end = Math.round(Number(s.end_pct));
   document.getElementById('receipt-title').textContent = end >= 100 ? 'Fully charged' : `Charged to ${end}%`;
   const line = (k, v) => v == null ? '' : `<div class="line"><span class="k">${k}</span><b>${v}</b></div>`;
-  const max = Math.max(f.petrol || 0, f.cost) || 1, w = (v) => `width:calc((100% - 124px) * ${(v / max).toFixed(3)})`;
-  const showPetrol = f.saved != null && f.saved > 0;
+  const max = d ? Math.max(d.petrol, d.cost) : 1, w = (v) => `width:calc((100% - 124px) * ${(v / max).toFixed(3)})`;
+  const showPetrol = d != null && d.saved > 0;
   const ticket = document.getElementById('ticket');
   ticket.classList.toggle('solo', !showPetrol);
   ticket.innerHTML = `<div class="t1">
       <div class="k">${s.location_type === 'public' ? 'Public charge' : s.location_type === 'home' ? 'Home charge' : 'Charge'}</div>
       <div class="st-split" style="align-items:flex-end"><div class="cost">${fmtMoney(s.cost)}</div><div style="padding-bottom:8px;font-weight:600;white-space:nowrap">${fmtPct(s.start_pct)} to ${fmtPct(s.end_pct)}<div class="k" style="font-size:13px;line-height:16px;font-weight:400">${fmtDate(s.ended_at)}</div></div></div>
-      <div style="margin-top:12px">${line('Adds about', f.km ? `${f.km} km` : null)}${line('Energy', s.energy_added_kwh == null ? null : fmtKwh(s.energy_added_kwh))}${line('Time', fmtDuration(s.started_at, s.ended_at))}${line('Rate', sessionRate(s) == null ? null : `${fmtMoney(sessionRate(s))}/kWh${needsRate(s) ? ' (estimate)' : ''}`)}</div>
+      <div style="margin-top:12px">${line('Adds about', f.addsKm ? `${f.addsKm} km` : null)}${line('Energy added', s.energy_added_kwh == null ? null : fmtKwh(s.energy_added_kwh))}${line('From the wall', s.kwh_drawn == null ? null : fmtKwh(s.kwh_drawn))}${line('Time', fmtDuration(s.started_at, s.ended_at))}${line('Rate', sessionRate(s) == null ? null : `${fmtMoney(sessionRate(s))}/kWh${needsRate(s) ? ' (estimate)' : ''}`)}</div>
     </div>${showPetrol ? `<div class="tear"></div><div class="t2">
-      <div style="font-weight:600">${fmtMoney(f.saved)} cheaper than petrol</div>
-      <div class="cmp"><span>Atto 3</span><i style="${w(f.cost)};background:#12A877"></i><b>${fmtMoney(f.cost)}</b></div>
-      <div class="cmp"><span>${car().tab}</span><i style="${w(f.petrol)};background:#A9B3BB"></i><b>${fmtMoney(f.petrol)}</b></div>
-      <div class="k" style="margin-top:10px;font-size:13px;line-height:18px">Same ${f.km} km at ${car().use()} L/100 km, ${fmtMoney(lastSettings.petrol_price_per_l)}/L</div>
+      <div style="font-weight:600">You saved ${fmtMoney(d.saved)} over the last ${fmtKm(d.km)}</div>
+      <div class="cmp"><span>Atto 3</span><i style="${w(d.cost)};background:#12A877"></i><b>${fmtMoney(d.cost)}</b></div>
+      <div class="cmp"><span>${car().tab}</span><i style="${w(d.petrol)};background:#A9B3BB"></i><b>${fmtMoney(d.petrol)}</b></div>
+      <div class="k" style="margin-top:10px;font-size:13px;line-height:18px">Driven since your last charge, using ${fmtPct(d.usedPct)} of the battery. ${car().tab} at ${carRate()}.</div>
     </div>` : ''}`;
   const box = document.getElementById('receipt');
   box.hidden = false;
@@ -2152,8 +2175,8 @@ async function deliverImage(blob, file) {
 document.getElementById('receipt-share').addEventListener('click', () => {
   const s = receiptSession, f = receiptFacts(s);
   const lines = [['Battery', `${fmtPct(s.start_pct)} to ${fmtPct(s.end_pct)}`]];
-  if (f.km) lines.push(['Adds about', `${f.km} km`]);
-  if (f.saved > 0) lines.push(['Cheaper than petrol by', fmtMoney(f.saved)]);
+  if (f.addsKm) lines.push(['Adds about', `${f.addsKm} km`]);
+  if (f.drive?.saved > 0) lines.push([`Saved vs ${car().name}, last ${fmtKm(f.drive.km)}`, fmtMoney(f.drive.saved)]);
   shareCard({ sky: 'dawn', label: `${placeName(s)}, ${fmtDate(s.ended_at)}`, big: fmtMoney(s.cost), lines, file: 'atto3-charge.png' }).catch(err => { console.error(err); toast('Could not make the image.'); });
 });
 
@@ -2171,7 +2194,7 @@ async function loadTotals() {
   try {
     const month = startOfMonth(new Date());
     [totals] = await Promise.all([
-      sb('charging_sessions_public?ended_at=not.is.null&select=id,started_at,ended_at,cost,energy_added_kwh,km_since_last_charge&order=started_at.desc&limit=1000'),
+      sb('charging_sessions_public?ended_at=not.is.null&select=id,started_at,ended_at,start_pct,end_pct,cost,energy_added_kwh,km_since_last_charge&order=started_at.desc&limit=1000'),
       loadOdo([month]),
     ]);
   } catch (err) { console.error('totals load failed', err); }
