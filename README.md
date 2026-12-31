@@ -35,6 +35,10 @@ skyline, so any two can cross-fade.
   cost and petrol saved for all time and per week, month or year. Distance is
   the difference between odometer readings at each boundary, skipping the 0s the
   car sometimes reports. It starts when tracking began.
+- **The receipt's saving** covers the odometer km driven since the last charge,
+  not the km this charge will add. The battery % used is costed at the average
+  price paid for what was in the battery, so it holds when charges stop at
+  different levels. Under 10 km it is left out.
 - Petrol comparisons need `supabase/petrol_in_settings_view.sql` to have been
   run, and use the price
   set in Settings. The car to compare with (petrol, hybrid or the old Cupra) is
